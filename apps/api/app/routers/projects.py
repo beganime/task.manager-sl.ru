@@ -150,7 +150,7 @@ async def update_project(
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> ProjectOut:
-    project = await ensure_project_manager(session, user, project_id)
+    project = await ensure_project_manager(session, user, project_id, allow_personal_owner=True)
     fields = payload.model_fields_set
     if project.is_archived and fields - {"is_archived"}:
         raise HTTPException(
@@ -204,6 +204,8 @@ async def add_member(
         member = await session.get(User, payload.user_id)
     if not member or not member.is_active:
         raise HTTPException(status_code=422, detail="Пользователь не найден")
+    if not project.is_personal and member.organization_id != project.organization_id:
+        raise HTTPException(status_code=422, detail="Участник должен принадлежать компании проекта")
     if not project.is_personal and member.role not in CORPORATE_ROLES:
         raise HTTPException(
             status_code=422, detail="В проект компании можно добавить только сотрудника"

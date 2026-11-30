@@ -94,3 +94,25 @@ def test_project_rejects_member_of_other_company(client):
     asyncio.run(move())
     response=client.post('/projects',headers=headers,json={'name':'Не смешивать компании','member_ids':[foreign_id]})
     assert response.status_code==422,response.text
+    project = corporate_project(client, headers)
+    added = client.post(f"/projects/{project['id']}/members", headers=headers, json={'user_id': foreign_id})
+    assert added.status_code == 422, added.text
+
+
+def test_manager_can_edit_own_personal_task_and_archive_project(client):
+    headers = olesya(client)
+    project = client.post('/projects', headers=headers, json={'name': 'Personal owner', 'is_personal': True}).json()
+    task = client.post('/tasks', headers=headers, json={'project_id': project['id'], 'title': 'Initial title', 'primary_assignee_id': user_id(client, headers)}).json()
+    updated = client.patch(f"/tasks/{task['id']}", headers=headers, json={'title': 'Changed title', 'priority': 'high'})
+    assert updated.status_code == 200, updated.text
+    assert updated.json()['title'] == 'Changed title'
+    assert client.patch(f"/projects/{project['id']}", headers=headers, json={'is_archived': True}).status_code == 200
+    assert client.patch(f"/tasks/{task['id']}", headers=headers, json={'title': 'Blocked in archive'}).status_code == 409
+
+
+def test_personal_project_member_cannot_manage_owner_project(client):
+    owner, member = leader(client), maya(client)
+    project = client.post('/projects', headers=owner, json={'name':'Private project','is_personal':True}).json()
+    response = client.post(f"/projects/{project['id']}/members",headers=owner,json={'email':'maya@elite-task.ru'})
+    assert response.status_code == 200, response.text
+    assert client.patch(f"/projects/{project['id']}",headers=member,json={'is_archived':True}).status_code == 403

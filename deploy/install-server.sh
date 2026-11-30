@@ -25,9 +25,9 @@ chown -R root:root "$RELEASE_DIR"
 
 DB_PASSWORD="$(openssl rand -hex 24)"
 JWT_SECRET="$(openssl rand -hex 48)"
+# Initial bootstrap only: existing database/role must cause a safe failure.
+# Never reset production data as part of installation.
 runuser -u postgres -- psql -v ON_ERROR_STOP=1 <<SQL
-DROP DATABASE IF EXISTS elite_task WITH (FORCE);
-DROP ROLE IF EXISTS elite_task;
 CREATE ROLE elite_task LOGIN PASSWORD '$DB_PASSWORD';
 CREATE DATABASE elite_task OWNER elite_task ENCODING 'UTF8';
 SQL

@@ -487,7 +487,9 @@ async def update_task(
     if fields:
         await ensure_project_tree_writable(session, project)
 
-    restricted = user.role not in (UserRole.LEADER, UserRole.ADMIN, UserRole.CHIEF_MANAGER)
+    restricted = user.role not in (UserRole.LEADER, UserRole.ADMIN, UserRole.CHIEF_MANAGER) and not (
+        user.role == UserRole.MANAGER and project.is_personal and task.creator_id == user.id
+    )
     if restricted:
         if fields - MANAGER_EXECUTION_FIELDS:
             raise HTTPException(

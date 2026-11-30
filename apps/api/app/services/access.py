@@ -205,9 +205,16 @@ async def ensure_project_tree_writable(session: AsyncSession, project: Project) 
         ensure_project_writable(await resolve_root_project(session, project))
 
 
-async def ensure_project_manager(session: AsyncSession, user: User, project_id: int) -> Project:
+async def ensure_project_manager(
+    session: AsyncSession, user: User, project_id: int, *, allow_personal_owner: bool = False
+) -> Project:
     project = await ensure_project_access(session, user, project_id)
-    if not is_company_manager(user):
+    root = await resolve_root_project(session, project)
+    if root.is_personal and root.owner_id != user.id:
+        raise HTTPException(status_code=403, detail="Личным проектом управляет только владелец")
+    if not is_company_manager(user) and not (
+        allow_personal_owner and root.is_personal and user.role == UserRole.MANAGER
+    ):
         raise HTTPException(status_code=403, detail="Управлять проектом может руководство")
     return project
 
