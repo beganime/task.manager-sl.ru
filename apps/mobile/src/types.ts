@@ -98,7 +98,10 @@ export interface PresenceEntry {
   open_tasks?: number;
 }
 
+export interface TaskFolder { id: number; name: string; }
+
 export interface TaskListItem {
+  folder_id?: number | null;
   created_at: string;
   id: number;
   project_id: number;

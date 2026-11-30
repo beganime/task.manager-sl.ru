@@ -1,6 +1,6 @@
+import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
-import asyncio
 from pathlib import Path
 
 from fastapi import FastAPI, Request, Response
@@ -24,6 +24,7 @@ from app.routers import (
     recurring,
     routines,
     search,
+    task_folders,
     tasks,
     team,
     users,
@@ -118,6 +119,7 @@ app.include_router(admin.router)
 app.include_router(users.router)
 app.include_router(projects.router)
 app.include_router(public.router)
+app.include_router(task_folders.router)
 app.include_router(tasks.router)
 app.include_router(dashboard.router)
 app.include_router(devices.router)

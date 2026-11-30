@@ -209,6 +209,20 @@ class Task(Base):
     )
 
 
+class TaskFolder(Base):
+    __tablename__ = "task_folders"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+
+
+class TaskFolderItem(Base):
+    __tablename__ = "task_folder_items"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id"), primary_key=True)
+    folder_id: Mapped[int] = mapped_column(ForeignKey("task_folders.id"), index=True)
+
+
 class TaskFavorite(Base):
     __tablename__ = "task_favorites"
     __table_args__ = (UniqueConstraint("task_id", "user_id"),)

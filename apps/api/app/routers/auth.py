@@ -20,6 +20,8 @@ from app.models import (
     RoutineCheckin,
     TaskCollaborator,
     TaskFavorite,
+    TaskFolder,
+    TaskFolderItem,
     TaskHidden,
     TaskProgress,
     TelegramDraft,
@@ -33,8 +35,8 @@ from app.schemas import (
     LoginRequest,
     MeOut,
     MeUpdate,
-    RegisterRequest,
     RefreshTokenRequest,
+    RegisterRequest,
     TokenResponse,
     WsTicketOut,
 )
@@ -265,6 +267,8 @@ async def delete_account(
     )
     await session.execute(delete(TelegramDraft).where(TelegramDraft.user_id == user_id))
     await session.execute(delete(TaskFavorite).where(TaskFavorite.user_id == user_id))
+    await session.execute(delete(TaskFolderItem).where(TaskFolderItem.user_id == user_id))
+    await session.execute(delete(TaskFolder).where(TaskFolder.user_id == user_id))
     await session.execute(delete(TaskHidden).where(TaskHidden.user_id == user_id))
     await session.execute(delete(TaskProgress).where(TaskProgress.user_id == user_id))
     await session.execute(

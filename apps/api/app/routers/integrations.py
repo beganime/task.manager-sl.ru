@@ -1010,6 +1010,7 @@ async def telegram_webhook(
                     title=str(payload["title"]),
                     due_at=datetime.fromisoformat(str(payload["due_at"])),
                     estimate_minutes=int(payload["estimate_minutes"]),
+                    tags=["telegram"],
                 ),
                 actor,
                 session,
@@ -1053,7 +1054,7 @@ async def telegram_webhook(
                 session.add(ProjectMember(project_id=project.id, user_id=actor.id))
                 await session.flush()
             created = await create_task(TaskCreate(project_id=project.id, title=title,
-                primary_assignee_id=actor.id, priority=priority, due_at=due_at), actor, session)
+                primary_assignee_id=actor.id, priority=priority, due_at=due_at, tags=["telegram"]), actor, session)
             await asyncio.to_thread(_send_telegram, chat_id, f"Задача #{created.id} создана: {created.title}")
         return {"ok": True}
     payload = dict(draft.payload or {})

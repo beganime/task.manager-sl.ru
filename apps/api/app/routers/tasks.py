@@ -20,6 +20,7 @@ from app.models import (
     Task,
     TaskCollaborator,
     TaskFavorite,
+    TaskFolderItem,
     TaskHidden,
     TaskNote,
     TaskProgress,
@@ -125,6 +126,7 @@ async def set_tags(session: AsyncSession, task_id: int, tags: list[str]) -> None
 async def list_my_tasks(
     sort: str = Query(default="urgency", pattern="^(urgency|created|deadline)$"),
     view: str = Query(default="all", pattern="^(all|today|week|overdue|done|favorites|hidden)$"),
+    folder: str = Query(default="all", pattern="^(all|unfiled|telegram|projects|[1-9][0-9]*)$"),
     project_id: int | None = None,
     status: TaskStatus | None = None,
     limit: int = Query(default=100, ge=1, le=200),
@@ -149,6 +151,20 @@ async def list_my_tasks(
         )
         .options(*LIST_OPTIONS)
     )
+    filed = select(TaskFolderItem.task_id).where(TaskFolderItem.user_id == user.id)
+    if folder == "unfiled":
+        statement = statement.where(Task.id.notin_(filed))
+    elif folder == "projects":
+        statement = statement.where(Project.is_personal.is_(False))
+    elif folder == "telegram":
+        statement = statement.where(or_(
+            Task.id.in_(select(TaskTag.task_id).where(TaskTag.name == "telegram")),
+            (Project.is_personal.is_(True) & (Project.name == "Задачи из Telegram")),
+        ))
+    elif folder != "all":
+        from app.routers.task_folders import own_folder
+        await own_folder(int(folder), user, session)
+        statement = statement.where(Task.id.in_(filed.where(TaskFolderItem.folder_id == int(folder))))
     # Скрытые задачи видны только в отдельном фильтре «Скрытые».
     if view == "hidden":
         statement = statement.where(Task.id.in_(hidden_task_ids))

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FlatList, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import { api } from "../api/client";
@@ -6,6 +6,7 @@ import { useAuth } from "../auth/AuthContext";
 import type { TabKey } from "../components/BottomBar";
 import { MotivatorCat, TASK_CAT_PHRASES } from "../components/CatMascot";
 import { MenuButton } from "../components/drawer";
+import { TaskFolders } from "../components/TaskFolders";
 import { TaskCard } from "../components/TaskCard";
 import { TaskFormModal } from "../components/TaskFormModal";
 import { LocalTaskModal } from "../components/LocalTaskModal";
@@ -15,7 +16,7 @@ import { getLocalTasks, type LocalTask } from "../lib/localTasks";
 import { syncLocalTasks } from "../lib/syncLocalTasks";
 import { useLayout } from "../lib/layout";
 import { spacing, useStyles } from "../theme";
-import { isCompanyManager, type TaskListItem } from "../types";
+import { isCompanyManager, type TaskListItem, type TaskFolder } from "../types";
 
 type TaskView = "all" | "today" | "week" | "overdue" | "favorites" | "done" | "hidden";
 
@@ -42,6 +43,9 @@ export function TasksScreen({
   const styles = useStyles(makeStyles);
   const { gutter, isWide } = useLayout();
   const [view, setView] = useState<TaskView>("all");
+  const [folder, setFolder] = useState("all");
+  const [folders, setFolders] = useState<TaskFolder[]>([]);
+  const [movingTask, setMovingTask] = useState<TaskListItem | null>(null);
   const [sort, setSort] = useState("urgency");
   const [items, setItems] = useState<TaskListItem[]>([]);
   const [localItems, setLocalItems] = useState<LocalTask[]>([]);
@@ -52,21 +56,27 @@ export function TasksScreen({
   const [localCreating, setLocalCreating] = useState(false);
   const [editingLocal, setEditingLocal] = useState<LocalTask | null>(null);
 
+  const requestVersion = useRef(0);
   const load = useCallback(async () => {
     if (!token) return;
+    const request = ++requestVersion.current;
     setError("");
     try {
       // Появилась сеть — переносим локальные задачи на сервер, нет — остаются на устройстве.
       if (user) await syncLocalTasks(token, user.id);
-      const [server, local] = await Promise.all([
-        api.tasks(token, view, sort),
+      const [server, local, folderList] = await Promise.all([
+        api.tasks(token, view, sort, folder),
         user ? getLocalTasks(user.id) : Promise.resolve([]),
+        api.folders(token),
       ]);
+      if (request !== requestVersion.current) return;
       const now = Date.now();
       const today = todayKey();
       const weekEnd = now + 7 * 86400000;
       setItems(server);
+      setFolders(folderList);
       setLocalItems(local.filter((task) => {
+        if (folder !== "all" && folder !== "unfiled") return false;
         const due = task.dueAt ? new Date(task.dueAt).getTime() : null;
         if (view === "today") return task.dueAt?.slice(0, 10) === today;
         if (view === "week") return due !== null && due >= now && due < weekEnd;
@@ -76,12 +86,15 @@ export function TasksScreen({
         return task.status !== "done";
       }));
     } catch (caught) {
+      if (request !== requestVersion.current) return;
       setError(caught instanceof Error ? caught.message : "Ошибка загрузки");
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (request === requestVersion.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
-  }, [token, user, view, sort]);
+  }, [token, user, view, sort, folder]);
 
   useEffect(() => {
     setLoading(true);
@@ -96,21 +109,25 @@ export function TasksScreen({
   const active = filters.find((item) => item.key === view) ?? filters[0];
   const columns = isWide ? 2 : 1;
 
+  const taskActions = (
+<View style={styles.actions}>
+            {/* На телефоне вкладки поиска в нижней панели нет — открываем его отсюда. */}
+            {!isWide ? <IconButton icon="search" label="Поиск" onPress={() => onNavigate("search")} /> : null}
+            <PrimaryButton compact icon="plus" title={isCompanyManager(user?.role) ? "Рабочая" : "Личная"} onPress={() => isCompanyManager(user?.role) ? setCreating(true) : setLocalCreating(true)} />
+            {isCompanyManager(user?.role) ? <IconButton icon="user" label="Личная задача" onPress={() => setLocalCreating(true)} /> : null}
+          </View>
+  );
+
   return (
     <Screen>
       <PageHeader
         title="Мои задачи"
         eyebrow="Единый список"
         leading={!isWide ? <MenuButton /> : undefined}
-        action={
-          <View style={styles.actions}>
-            {/* На телефоне вкладки поиска в нижней панели нет — открываем его отсюда. */}
-            {!isWide ? <IconButton icon="search" label="Поиск" onPress={() => onNavigate("search")} /> : null}
-            <PrimaryButton compact icon="plus" title={isCompanyManager(user?.role) ? "Рабочая" : "Личная"} onPress={() => isCompanyManager(user?.role) ? setCreating(true) : setLocalCreating(true)} />
-            {isCompanyManager(user?.role) ? <IconButton icon="user" label="Личная задача" onPress={() => setLocalCreating(true)} /> : null}
-          </View>
-        }
+        action={isWide ? taskActions : undefined}
       />
+      {!isWide ? <View style={{ paddingHorizontal: gutter, alignItems: "flex-end", marginBottom: 12 }}>{taskActions}</View> : null}
+      {token ? <TaskFolders token={token} folders={folders} selected={folder} onSelect={setFolder} onChanged={() => void load()} movingTask={movingTask} onMoveClose={() => setMovingTask(null)} /> : null}
       <View style={styles.filterContainer}>
         <ScrollView
           horizontal
@@ -164,6 +181,9 @@ export function TasksScreen({
           }
           renderItem={({ item }) => (
             <View style={columns > 1 ? styles.halfColumn : undefined}>
+              {item.kind === "server" ? <View style={{ paddingHorizontal: gutter, marginBottom: 6, alignItems: "flex-start" }}>
+                <Chip icon="folder" label={folders.find(f => f.id === item.task.folder_id)?.name ?? "В папку"} active={false} onPress={() => setMovingTask(item.task)} />
+              </View> : null}
               {item.kind === "server" ? <TaskCard task={item.task} onPress={() => openTask(item.task.id)} /> : <TaskCard task={{
                 id: -1, project_id: -1, project_name: "Локально · только вам", title: item.task.title,
                 status: item.task.status, priority: item.task.priority, due_at: item.task.dueAt,

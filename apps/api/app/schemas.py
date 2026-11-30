@@ -385,6 +385,7 @@ class TaskUpdate(BaseModel):
 
 
 class TaskListItem(ORMModel):
+    folder_id: int | None = None
     created_at: datetime
     id: int
     project_id: int

@@ -45,6 +45,7 @@ def test_quick_telegram_creation_dedup_and_group_protection(client, monkeypatch)
     tasks=client.get('/tasks',headers=headers).json()
     found=[t for t in tasks if t['title']=='Сделать сегодня проверку']
     assert len(found)==1 and found[0]['priority']=='critical'
+    assert found[0]['id'] in [t['id'] for t in client.get('/tasks?folder=telegram', headers=headers).json()]
     assert not any(t['title']=='Сделать сегодня из группы' for t in tasks)
     assert client.post('/integrations/telegram/webhook/wrong',json={}).status_code==404
 

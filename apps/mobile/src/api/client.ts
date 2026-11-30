@@ -25,6 +25,7 @@ import type {
   SearchResponse,
   TaskDetail,
   TaskListItem,
+  TaskFolder,
   TaskPriority,
   TaskStatus,
   TeamSummary,
@@ -214,7 +215,12 @@ export const api = {
     request<void>(`/recurring/${templateId}`, token, json("DELETE")),
 
   // --- задачи ---
-  tasks: (token: string, view: string, sort = "urgency") => request<TaskListItem[]>(`/tasks?view=${encodeURIComponent(view)}&sort=${encodeURIComponent(sort)}`, token),
+  folders: (token: string) => request<TaskFolder[]>("/tasks/folders", token),
+  createFolder: (token: string, name: string) => request<TaskFolder>("/tasks/folders", token, json("POST", { name })),
+  renameFolder: (token: string, id: number, name: string) => request<TaskFolder>(`/tasks/folders/${id}`, token, json("PATCH", { name })),
+  deleteFolder: (token: string, id: number) => request<void>(`/tasks/folders/${id}`, token, json("DELETE")),
+  moveTask: (token: string, id: number, folder_id: number | null) => request<void>(`/tasks/${id}/folder`, token, json("PATCH", { folder_id })),
+  tasks: (token: string, view: string, sort = "urgency", folder = "all") => request<TaskListItem[]>(`/tasks?view=${encodeURIComponent(view)}&sort=${encodeURIComponent(sort)}&folder=${encodeURIComponent(folder)}`, token),
   task: (token: string, taskId: number) => request<TaskDetail>(`/tasks/${taskId}`, token),
   updateTaskProgress: (token: string, taskId: number, delta: -1 | 1) => request<TaskDetail>(`/tasks/${taskId}/progress/${delta}`, token, json("POST")),
   createTask: (token: string, payload: TaskCreateInput) => request<TaskDetail>("/tasks", token, json("POST", payload)),

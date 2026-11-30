@@ -15,6 +15,7 @@ from app.models import (
     Task,
     TaskCollaborator,
     TaskFavorite,
+    TaskFolderItem,
     TaskHidden,
     TaskNote,
     TaskProgress,
@@ -120,7 +121,10 @@ async def task_list(
     ids = [task.id for task in tasks]
     favorites = await favorite_ids(session, viewer.id, ids)
     hidden = await hidden_ids(session, viewer.id, ids)
-    return [task_list_item(task, favorites, hidden) for task in tasks]
+    folders = dict((await session.execute(select(TaskFolderItem.task_id, TaskFolderItem.folder_id).where(
+        TaskFolderItem.user_id == viewer.id, TaskFolderItem.task_id.in_(ids)
+    ))).all()) if ids else {}
+    return [task_list_item(task, favorites, hidden).model_copy(update={"folder_id": folders.get(task.id)}) for task in tasks]
 
 
 def task_detail(
