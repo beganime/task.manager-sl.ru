@@ -1,0 +1,9 @@
+{
+  "name": "elite-task-landing",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Elite Task landing page — local preview",
+  "scripts": {
+    "dev": "node server.js"
+  }
+}

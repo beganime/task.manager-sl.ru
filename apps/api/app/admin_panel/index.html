@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Elite Task — Панель управления</title>
+    <link rel="stylesheet" href="/admin-assets/styles.css" />
+    <script src="/admin-assets/app.js" defer></script>
+  </head>
+  <body>
+    <main id="login-view" class="login-shell">
+      <section class="login-card glass">
+        <div class="brand-mark">ET</div>
+        <p class="eyebrow">Elite Task</p>
+        <h1>Панель управления</h1>
+        <p class="muted">Аналитика бизнеса, команда, проекты и задачи в одном месте.</p>
+        <form id="login-form" class="stack">
+          <label>Рабочая почта<input id="login-email" type="email" autocomplete="username" placeholder="name@company.ru" required /></label>
+          <label>Пароль<input id="login-password" type="password" autocomplete="current-password" required minlength="8" /></label>
+          <p id="login-error" class="form-error" hidden></p>
+          <button class="button button-primary" type="submit">Войти в панель</button>
+        </form>
+        <p class="login-note">Доступ разрешён только ролям leader и admin.</p>
+      </section>
+    </main>
+
+    <div id="admin-app" class="app-shell" hidden>
+      <aside class="sidebar glass">
+        <div class="brand">
+          <div class="brand-mark small">ET</div>
+          <div><strong>Elite Task</strong><span>Business control</span></div>
+        </div>
+        <nav>
+          <button class="nav-item active" data-view="overview"><span>◫</span>Обзор</button>
+          <button class="nav-item" data-view="users"><span>◎</span>Пользователи</button>
+          <button class="nav-item" data-view="projects"><span>◇</span>Проекты</button>
+          <button class="nav-item" data-view="tasks"><span>✓</span>Задачи</button>
+          <button class="nav-item" data-view="integrations"><span>↗</span>Интеграции</button>
+          <button class="nav-item" data-view="notifications"><span>✉</span>Уведомления</button>
+          <button class="nav-item" data-view="orgs" id="nav-orgs" hidden><span>▣</span>Компании</button>
+          <button class="nav-item" data-view="testers"><span>◎</span>Тестировщики</button>
+        </nav>
+        <div class="sidebar-foot">
+          <div id="sidebar-user" class="user-card"></div>
+          <button id="change-password-button" class="button button-ghost">Сменить пароль</button>
+          <button id="logout-button" class="button button-ghost">Выйти</button>
+        </div>
+      </aside>
+
+      <section class="workspace">
+        <header class="topbar">
+          <div>
+            <p id="page-eyebrow" class="eyebrow">Контроль бизнеса</p>
+            <h1 id="page-title">Аналитический обзор</h1>
+          </div>
+          <div class="top-actions">
+            <span id="updated-at" class="muted"></span>
+            <button id="refresh-button" class="button button-secondary">Обновить</button>
+          </div>
+        </header>
+
+        <section id="view-overview" class="view active">
+          <div id="kpi-grid" class="kpi-grid"></div>
+          <div class="dashboard-grid">
+            <article class="panel glass"><div class="panel-head"><div><p class="eyebrow">Портфель</p><h2>Статусы задач</h2></div></div><div id="status-chart" class="bar-chart"></div></article>
+            <article class="panel glass"><div class="panel-head"><div><p class="eyebrow">Риски</p><h2>Приоритеты открытых задач</h2></div></div><div id="priority-chart" class="bar-chart"></div></article>
+          </div>
+          <article class="panel glass">
+            <div class="panel-head"><div><p class="eyebrow">Команда</p><h2>Загрузка и результативность</h2></div><span class="legend"><i class="dot green"></i>норма <i class="dot amber"></i>риск <i class="dot red"></i>перегруз</span></div>
+            <div class="table-wrap"><table><thead><tr><th>Сотрудник</th><th>Руководитель</th><th>Открыто</th><th>Просрочено</th><th>Выполнено 30 дн.</th><th>Нагрузка сегодня</th></tr></thead><tbody id="employee-analytics"></tbody></table></div>
+          </article>
+          <article class="panel glass">
+            <div class="panel-head"><div><p class="eyebrow">Активность</p><h2>Последние созданные задачи</h2></div></div>
+            <div class="table-wrap"><table><thead><tr><th>Задача</th><th>Проект</th><th>Постановщик</th><th>Ответственный</th><th>Счёт сотрудников</th><th>Создана</th></tr></thead><tbody id="recent-tasks"></tbody></table></div>
+          </article>
+          <div class="dashboard-grid">
+            <article class="panel glass"><div class="panel-head"><div><p class="eyebrow">Проекты</p><h2>Здоровье портфеля</h2></div></div><div id="project-analytics" class="project-health"></div></article>
+            <article class="panel glass"><div class="panel-head"><div><p class="eyebrow">Выгорание</p><h2>Последние сигналы перегруза</h2></div></div><div id="overload-feed" class="feed"></div></article>
+          </div>
+        </section>
+
+        <section id="view-users" class="view">
+          <div class="toolbar panel glass"><input id="user-search" type="search" placeholder="Поиск по имени или email" /><button id="add-user" class="button button-primary">+ Добавить пользователя</button></div>
+          <article class="panel glass"><div class="table-wrap"><table><thead><tr><th>Пользователь</th><th>Роль</th><th>Руководитель</th><th>Задачи</th><th>Просрочено</th><th>Статус</th><th></th></tr></thead><tbody id="users-table"></tbody></table></div></article>
+        </section>
+
+        <section id="view-projects" class="view">
+          <div class="toolbar panel glass"><div><label class="check-row"><input id="projects-active-only" type="checkbox" /> Только активные</label></div><button id="add-project" class="button button-primary">+ Новый проект</button></div>
+          <div id="projects-grid" class="cards-grid"></div>
+        </section>
+
+        <section id="view-tasks" class="view">
+          <div class="toolbar panel glass"><input id="task-search" type="search" placeholder="Поиск задачи" /><select id="task-status-filter"><option value="">Все статусы</option><option value="new">Новые</option><option value="in_progress">В работе</option><option value="waiting">Ожидание</option><option value="review">На проверке</option><option value="done">Выполнены</option><option value="cancelled">Отменены</option></select><label class="check-row"><input id="hide-closed-tasks" type="checkbox" checked /> Скрыть завершённые и отменённые</label><button id="add-task" class="button button-primary">+ Новая задача</button></div>
+          <article class="panel glass"><div class="table-wrap"><table><thead><tr><th>Задача</th><th>Проект</th><th>Ответственный</th><th>Статус</th><th>Приоритет</th><th>Срок</th><th></th></tr></thead><tbody id="tasks-table"></tbody></table></div></article>
+        </section>
+
+        <section id="view-integrations" class="view">
+          <div class="toolbar panel glass">
+            <div><strong>API-мост</strong><p class="muted">Создавайте задачи из ботов, CRM и других доверенных сервисов.</p></div>
+            <button id="add-integration-key" class="button button-primary">+ Новый ключ</button>
+          </div>
+          <article class="panel glass">
+            <div class="panel-head"><div><p class="eyebrow">Доступ</p><h2>Интеграционные ключи</h2></div></div>
+            <div class="table-wrap"><table><thead><tr><th>Название</th><th>Префикс</th><th>Создан</th><th>Последнее использование</th><th>Статус</th><th></th></tr></thead><tbody id="integration-keys-table"></tbody></table></div>
+          </article>
+          <article class="panel glass">
+            <div class="panel-head"><div><p class="eyebrow">Подключение</p><h2>Точки API</h2></div></div>
+            <p class="muted">Передавайте ключ в заголовке <code>X-API-Key</code>. Список проектов: <code>GET /integrations/v1/projects</code>, пользователей: <code>GET /integrations/v1/users</code>, создание задачи: <code>POST /integrations/v1/tasks</code>.</p>
+          </article>
+        </section>
+
+        <section id="view-notifications" class="view">
+          <article class="panel glass">
+            <div class="panel-head"><div><p class="eyebrow">Telegram</p><h2>Подключение бота сотрудниками</h2></div></div>
+            <div class="table-wrap"><table><thead><tr><th>Сотрудник</th><th>Роль</th><th>Статус</th></tr></thead><tbody id="telegram-status-table"></tbody></table></div>
+          </article>
+          <article class="panel glass">
+            <div class="panel-head"><div><p class="eyebrow">Доставка</p><h2>Журнал отправленных уведомлений</h2></div><button id="refresh-deliveries" class="button button-secondary">Обновить</button></div>
+            <div class="table-wrap"><table><thead><tr><th>Время</th><th>Сотрудник</th><th>Канал</th><th>Статус</th><th>Уведомление</th><th>Детали</th></tr></thead><tbody id="deliveries-table"></tbody></table></div>
+          </article>
+        </section>
+
+        <section id="view-orgs" class="view">
+          <div class="toolbar panel glass">
+            <div><strong>Компании на платформе</strong><p class="muted">Каждая компания видит только свои проекты и сотрудников. Цвета задают фирменную тему приложения.</p></div>
+            <button id="add-org" class="button button-primary">+ Новая компания</button>
+          </div>
+          <article class="panel glass">
+            <div class="table-wrap"><table><thead><tr><th>Компания</th><th>Цвета темы</th><th>Создана</th><th></th></tr></thead><tbody id="orgs-table"></tbody></table></div>
+          </article>
+        </section>
+
+        <section id="view-testers" class="view">
+          <div class="toolbar panel glass">
+            <div><strong>Заявки на тестирование</strong><p class="muted">Контакты участников закрытого теста Elite Task.</p></div>
+            <button id="refresh-testers" class="button button-secondary">Обновить</button>
+          </div>
+          <article class="panel glass"><div class="table-wrap"><table><thead><tr><th>Участник</th><th>Локация</th><th>Комментарий</th><th>Дата</th><th>Статус</th><th></th></tr></thead><tbody id="testers-table"></tbody></table></div></article>
+        </section>
+      </section>
+    </div>
+
+    <div id="modal" class="modal-backdrop" hidden>
+      <section class="modal glass" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <header><div><p class="eyebrow">Управление</p><h2 id="modal-title"></h2></div><button id="modal-close" class="icon-button" aria-label="Закрыть">×</button></header>
+        <form id="modal-form"><div id="modal-body" class="form-grid"></div><p id="modal-error" class="form-error" hidden></p><footer><button id="modal-cancel" class="button button-secondary" type="button">Отмена</button><button id="modal-submit" class="button button-primary" type="submit">Сохранить</button></footer></form>
+      </section>
+    </div>
+    <div id="toast" class="toast" hidden></div>
+  </body>
+</html>

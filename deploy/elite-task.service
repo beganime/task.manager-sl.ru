@@ -1,0 +1,23 @@
+[Unit]
+Description=Elite Task FastAPI
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=elite-task
+Group=elite-task
+WorkingDirectory=/opt/elite-task/current/apps/api
+EnvironmentFile=/etc/elite-task/elite-task.env
+ExecStart=/opt/elite-task/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips=127.0.0.1
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=20
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/elite-task /var/log/elite-task
+
+[Install]
+WantedBy=multi-user.target

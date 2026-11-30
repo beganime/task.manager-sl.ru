@@ -1,0 +1,7 @@
+node_modules
+.expo
+.npm-cache
+dist
+dist-web
+*.log
+scripts

@@ -1,0 +1,16 @@
+[Unit]
+Description=Elite Task overdue notifications
+After=elite-task.service
+
+[Service]
+Type=oneshot
+User=elite-task
+Group=elite-task
+WorkingDirectory=/opt/elite-task/current/apps/api
+EnvironmentFile=/etc/elite-task/elite-task.env
+ExecStart=/opt/elite-task/venv/bin/python -m app.cli notify-overdue
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/elite-task /var/log/elite-task

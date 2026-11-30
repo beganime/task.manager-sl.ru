@@ -1,0 +1,6 @@
+[Unit]
+Description=Backup Elite Task database and uploads
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/backup-elite-task

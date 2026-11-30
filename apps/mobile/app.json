@@ -1,0 +1,158 @@
+{
+  "expo": {
+    "name": "Elite Task",
+    "slug": "elite-task",
+    "version": "1.0.0",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/74dd1893-2763-4f7b-9b56-000e17a02f4f"
+    },
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/branding/icon.png",
+    "android": {
+      "package": "ru.managersl.elitetask",
+      "versionCode": 1,
+      "softwareKeyboardLayoutMode": "resize",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/branding/adaptive-icon.png",
+        "monochromeImage": "./assets/branding/monochrome-icon.png",
+        "backgroundColor": "#123B2A"
+      },
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "ios": {
+      "bundleIdentifier": "ru.managersl.elitetask",
+      "buildNumber": "1",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Разрешите Elite Task использовать микрофон для создания задач голосом.",
+        "NSPhotoLibraryUsageDescription": "Разрешите Elite Task доступ к фототеке, чтобы прикреплять изображения к задачам.",
+        "NSSpeechRecognitionUsageDescription": "Разрешите Elite Task распознавать речь для создания задач.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "plugins": [
+      "expo-font",
+      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/branding/splash.png",
+          "imageWidth": 240,
+          "resizeMode": "contain",
+          "backgroundColor": "#F7F4F0",
+          "dark": {
+            "image": "./assets/branding/splash.png",
+            "backgroundColor": "#101713"
+          }
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#F07A2B",
+          "icon": "./assets/branding/notification-icon.png",
+          "defaultChannel": "elite-task"
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Разрешите Elite Task использовать микрофон для создания задач голосом.",
+          "speechRecognitionPermission": "Разрешите Elite Task распознавать речь для создания задач."
+        }
+      ],
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "DayWorkloadWidget",
+              "displayName": "Нагрузка дня",
+              "description": "Нагрузка и ближайшие приоритетные задачи Elite Task",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium"
+                ]
+              },
+              "android": {
+                "targetCellWidth": 4,
+                "targetCellHeight": 2
+              }
+            },
+            {
+              "name": "CalendarTodayWidget",
+              "displayName": "Календарь дня",
+              "description": "События и задачи Elite Task на сегодня",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium"
+                ]
+              },
+              "android": {
+                "targetCellWidth": 4,
+                "targetCellHeight": 2
+              }
+            },
+            {
+              "name": "QuickAddTaskWidget",
+              "displayName": "Новая задача",
+              "description": "Быстрое создание задачи в Elite Task",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall"
+                ]
+              },
+              "android": {
+                "targetCellWidth": 2,
+                "targetCellHeight": 1
+              }
+            }
+          ]
+        }
+      ]
+    ],
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "name": "Elite Task",
+      "shortName": "Elite Task",
+      "themeColor": "#F07A2B",
+      "backgroundColor": "#F7F4F0",
+      "favicon": "./assets/branding/favicon.png",
+      "lang": "ru"
+    },
+    "scheme": "elitetask",
+    "extra": {
+      "eas": {
+        "build": {
+          "experimental": {
+            "ios": {
+              "appExtensions": [
+                {
+                  "targetName": "ExpoWidgetsTarget",
+                  "bundleIdentifier": "ru.managersl.elitetask.ExpoWidgetsTarget",
+                  "entitlements": {
+                    "com.apple.security.application-groups": [
+                      "group.ru.managersl.elitetask"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "projectId": "74dd1893-2763-4f7b-9b56-000e17a02f4f"
+      }
+    },
+    "owner": "beganime2"
+  }
+}
