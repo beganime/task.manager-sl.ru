@@ -54,6 +54,7 @@ from app.services.access import (
     ensure_task_access,
     ensure_task_deletable,
     ensure_task_editor,
+    is_platform_admin,
     is_task_participant,
     task_visibility_clause,
 )
@@ -492,7 +493,7 @@ async def update_task(
     effective_parent = payload.parent_task_id if "parent_task_id" in fields else task.parent_task_id
     if (payload.status == TaskStatus.DONE or "parent_task_id" in fields) and (task.parent_task_id is None or effective_parent is None):
         creator = await session.get(User, task.creator_id)
-        if creator and creator.role in (UserRole.ADMIN, UserRole.LEADER) and user.id != task.creator_id:
+        if creator and creator.role in (UserRole.ADMIN, UserRole.LEADER) and user.id != task.creator_id and not is_platform_admin(user):
             raise HTTPException(status_code=403, detail="Основную задачу завершает только её автор. Отправьте её на проверку.")
 
     # Избранное — персональная отметка, её можно ставить даже в архивном проекте.
@@ -503,7 +504,7 @@ async def update_task(
     if fields:
         await ensure_project_tree_writable(session, project)
 
-    restricted = user.role not in (UserRole.LEADER, UserRole.ADMIN, UserRole.CHIEF_MANAGER) and not (
+    restricted = not is_platform_admin(user) and user.role not in (UserRole.LEADER, UserRole.ADMIN, UserRole.CHIEF_MANAGER) and not (
         user.role == UserRole.MANAGER and project.is_personal and task.creator_id == user.id
     )
     if restricted:
