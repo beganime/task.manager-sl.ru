@@ -38,6 +38,23 @@ def is_platform_admin(user: User) -> bool:
     return bool(user.is_superadmin) or user.role == UserRole.SUPERADMIN
 
 
+def can_close_root_task(actor: User, creator: User | None) -> bool:
+    """Author protection; platform admins may review ordinary managers' tasks.
+
+    A platform administrator's own root tasks can only be closed by their author.
+    Callers must separately check project visibility and task participation.
+    """
+    if creator is None:
+        return False
+    if actor.id == creator.id:
+        return True
+    if is_platform_admin(creator):
+        return False
+    if is_company_manager(creator):
+        return is_platform_admin(actor)
+    return True
+
+
 def is_corporate(user: User) -> bool:
     return user.role in CORPORATE_ROLES
 

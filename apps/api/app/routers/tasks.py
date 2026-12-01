@@ -47,6 +47,7 @@ from app.schemas import (
     VoiceTaskParseRequest,
 )
 from app.services.access import (
+    can_close_root_task,
     ensure_assignment_allowed,
     ensure_no_parent_cycle,
     ensure_project_access,
@@ -491,9 +492,9 @@ async def update_task(
     fields = set(payload.model_fields_set)
     # Check both current and resulting parent to prevent reparent-and-complete bypasses.
     effective_parent = payload.parent_task_id if "parent_task_id" in fields else task.parent_task_id
-    if (payload.status == TaskStatus.DONE or "parent_task_id" in fields) and (task.parent_task_id is None or effective_parent is None):
+    if (payload.status in CLOSED_STATUSES or "parent_task_id" in fields) and (task.parent_task_id is None or effective_parent is None):
         creator = await session.get(User, task.creator_id)
-        if creator and creator.role in (UserRole.ADMIN, UserRole.LEADER) and user.id != task.creator_id and not is_platform_admin(user):
+        if not can_close_root_task(user, creator):
             raise HTTPException(status_code=403, detail="Основную задачу завершает только её автор. Отправьте её на проверку.")
 
     # Избранное — персональная отметка, её можно ставить даже в архивном проекте.

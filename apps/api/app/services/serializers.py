@@ -35,6 +35,7 @@ from app.schemas import (
     UserBrief,
     UserOut,
 )
+from app.services.access import can_close_root_task
 
 # Для списков грузим только то, что реально отображается в карточке.
 LIST_OPTIONS = (
@@ -205,7 +206,9 @@ async def task_detail_for(session: AsyncSession, viewer: User, task_id: int) -> 
             {"user_id": user_id, "full_name": full_name, "count": count}
             for count, user_id, full_name in rows
         ]
-    return task_detail(task, task_id in favorites, task_id in hidden, own or 0, breakdown)
+    return task_detail(task, task_id in favorites, task_id in hidden, own or 0, breakdown).model_copy(
+        update={"can_close": task.parent_task_id is not None or can_close_root_task(viewer, task.creator)}
+    )
 
 
 def _project_out(project: Project, member_ids: list[int]) -> ProjectOut:

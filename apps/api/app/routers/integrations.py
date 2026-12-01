@@ -49,6 +49,7 @@ from app.schemas import (
     TelegramLinkOut,
     TelegramStatusOut,
 )
+from app.services.access import can_close_root_task, is_task_participant
 from app.services.notifications import commit_and_notify, create_notification
 from app.services.timeutils import local_now
 
@@ -863,7 +864,7 @@ async def telegram_webhook(
                 task = await session.get(Task, lead.task_id) if lead.task_id else None
                 if task and task.status != TaskStatus.DONE:
                     creator = await session.get(User, task.creator_id)
-                    author_only = task.parent_task_id is None and creator and creator.role in (UserRole.ADMIN, UserRole.LEADER) and actor.id != task.creator_id
+                    author_only = task.parent_task_id is None and not can_close_root_task(actor, creator)
                     task.status = TaskStatus.REVIEW if author_only else TaskStatus.DONE
                     task.completed_at = None if author_only else utcnow()
                     task.updated_at = utcnow()
@@ -903,7 +904,7 @@ async def telegram_webhook(
     if data.startswith("task:"):
         _, action, raw_id = data.split(":", 2)
         task = await session.get(Task, int(raw_id))
-        if task is None or task.primary_assignee_id != actor.id:
+        if task is None or not await is_task_participant(session, actor.id, task):
             await asyncio.to_thread(_send_telegram, chat_id, "Эта задача недоступна.")
             return {"ok": True}
         status = TaskStatus.IN_PROGRESS if action in ("take", "reason") else TaskStatus.DONE
@@ -914,7 +915,7 @@ async def telegram_webhook(
             await asyncio.to_thread(_send_telegram, chat_id, "Срок уже прошёл. Напишите причину задержки одним сообщением.")
             return {"ok": True}
         creator = await session.get(User, task.creator_id)
-        if status == TaskStatus.DONE and task.parent_task_id is None and creator and creator.role in (UserRole.ADMIN, UserRole.LEADER) and actor.id != task.creator_id:
+        if status == TaskStatus.DONE and task.parent_task_id is None and not can_close_root_task(actor, creator):
             status = TaskStatus.REVIEW
         await update_task(task.id, TaskUpdate(status=status), actor, session)
         await asyncio.to_thread(_send_telegram, chat_id, "Статус задачи обновлён.")
@@ -1107,7 +1108,7 @@ async def telegram_webhook(
         status = TaskStatus.IN_PROGRESS if payload["action"] in ("take", "reason") else TaskStatus.DONE
         task = await session.get(Task, task_id)
         creator = await session.get(User, task.creator_id) if task else None
-        if status == TaskStatus.DONE and task and task.parent_task_id is None and creator and creator.role in (UserRole.ADMIN, UserRole.LEADER) and actor.id != task.creator_id:
+        if status == TaskStatus.DONE and task and task.parent_task_id is None and not can_close_root_task(actor, creator):
             status = TaskStatus.REVIEW
         await update_task(task_id, TaskUpdate(status=status, overdue_reason=text.strip()), actor, session)
         await session.execute(delete(TelegramDraft).where(TelegramDraft.user_id == actor.id))

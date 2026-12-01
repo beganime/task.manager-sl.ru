@@ -150,6 +150,7 @@ export interface Attachment {
 }
 
 export interface TaskDetail {
+  can_close?: boolean;
   id: number;
   project_id: number;
   project_name: string;

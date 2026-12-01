@@ -24,9 +24,12 @@ def test_superadmin_can_complete_other_authors_task_without_widening_visibility(
         },
     ).json()
     uid = user_id(client, worker)
+    creator_id = user_id(client, boss)
 
     async def grant():
         async with conftest.session_factory() as session:
+            creator = await session.get(User, creator_id)
+            creator.is_superadmin = False  # Ordinary leader; platform authors are author-only.
             user = await session.get(User, uid)
             user.role = role
             user.is_superadmin = flag

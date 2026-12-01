@@ -271,7 +271,7 @@ export function TaskDetailScreen({
     <View>
       <SectionHeader title="Статус" />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.statuses, { paddingHorizontal: gutter }]}>
-        {statuses.filter((status) => status !== "done" || user?.is_superadmin || user?.role === "superadmin" || task.parent_task_id !== null || !["admin", "leader"].includes(task.creator.role) || task.creator.id === user?.id).map((status) => {
+        {statuses.filter((status) => !["done", "cancelled"].includes(status) || task.can_close === true).map((status) => {
           const active = selectedStatus === status;
           return (
             <Pressable key={status} onPress={() => setSelectedStatus(status)} style={[styles.status, active && styles.statusActive]}>

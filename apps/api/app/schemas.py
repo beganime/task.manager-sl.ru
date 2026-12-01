@@ -433,6 +433,7 @@ class TaskProgressItem(BaseModel):
 
 
 class TaskOut(ORMModel):
+    can_close: bool = False
     id: int
     project_id: int
     project_name: str
