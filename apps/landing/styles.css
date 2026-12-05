@@ -135,14 +135,14 @@ h1,h2,h3,h4{margin:0}
   padding:32px;
 }
 .testing label{display:grid;gap:8px;font-size:13px;font-weight:500;color:var(--ink);margin-bottom:16px}
-.testing input,.testing textarea{
+.testing input,.testing select,.testing textarea{
   width:100%;border:1px solid var(--mist);border-radius:var(--radius);
   padding:12px 14px;background:var(--paper);
   font:inherit;font-size:14px;color:var(--ink);
   transition:border-color .15s ease;
 }
 .testing input::placeholder,.testing textarea::placeholder{color:var(--steel)}
-.testing input:focus,.testing textarea:focus{outline:none;border-color:var(--ink)}
+.testing input:focus,.testing select:focus,.testing textarea:focus{outline:none;border-color:var(--ink)}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .testing button{width:100%;font-size:16px;margin-top:4px}
 .trap{position:absolute;left:-10000px}
@@ -175,6 +175,7 @@ footer{background:var(--abyss);color:var(--paper)}
 }
 @media(max-width:560px){
   .wrap{width:min(100% - 32px,1200px)}
+  .screens{margin-inline:-16px;padding-inline:16px}
   .nav-inner{height:64px}
   .brand strong{font-size:15px}
   .nav-actions .btn-ember{display:none}
