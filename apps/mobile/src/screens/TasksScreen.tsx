@@ -181,7 +181,7 @@ export function TasksScreen({
           keyExtractor={(item) => `${item.kind}:${item.task.id}`}
           // Кот появляется только когда список не пуст — иначе их было бы два.
           ListHeaderComponent={
-            items.length + localItems.length > 0 ? (
+            user?.show_cat_mascot && items.length + localItems.length > 0 ? (
               <View style={[styles.catRow, { paddingHorizontal: gutter }]}>
                 <MotivatorCat phrases={TASK_CAT_PHRASES} variant="moving" size={52} />
               </View>
@@ -214,8 +214,7 @@ export function TasksScreen({
           }
           ListEmptyComponent={
             <View style={styles.emptyWrap}>
-              {/* Единственный кот на пустом экране. */}
-              <MotivatorCat phrases={TASK_CAT_PHRASES} variant="empty" size={72} />
+              {user?.show_cat_mascot ? <MotivatorCat phrases={TASK_CAT_PHRASES} variant="empty" size={72} /> : null}
               <EmptyState icon={active?.icon ?? "check"} title="Задач нет" text={active?.empty ?? ""} />
             </View>
           }

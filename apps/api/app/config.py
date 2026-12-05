@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     jwt_refresh_expire_days: int = 90
     ws_ticket_expire_seconds: int = 60
     cors_origins: str = DEV_CORS_ORIGINS
+    students_life_mascot_org_id: int | None = None
     auto_seed: bool = True
     allow_registration: bool = True
     login_max_attempts: int = 5

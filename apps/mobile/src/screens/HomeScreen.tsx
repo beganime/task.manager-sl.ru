@@ -225,7 +225,7 @@ export function HomeScreen({
         <StatCard icon="check-circle" label="За неделю" value={dashboard.done_this_week} tone={colors.success} onPress={() => onNavigate("tasks")} />
       </View>
       <SectionHeader title="Фокус дня" count={dashboard.priorities.length} actionLabel="Все задачи" onAction={() => onNavigate("tasks")} />
-      {dashboard.priorities.length > 5 ? (
+      {user?.show_cat_mascot && dashboard.priorities.length > 5 ? (
         // Много открытых задач — кот честно предупреждает о загрузке дня.
         <CatMascot variant="busy" size={64} />
       ) : null}
@@ -262,9 +262,11 @@ export function HomeScreen({
           </View>
           <MenuButton size={46} />
         </View>
-        <View style={[styles.motivatorRow, { paddingHorizontal: gutter }]}>
-          <MotivatorCat size={56} />
-        </View>
+        {user?.show_cat_mascot ? (
+          <View style={[styles.motivatorRow, { paddingHorizontal: gutter }]}>
+            <MotivatorCat size={56} />
+          </View>
+        ) : null}
         <View style={{paddingHorizontal:gutter,marginBottom:12}}>
           <EmployeeWallet version={liveVersion + Number(refreshing)} />
         </View>

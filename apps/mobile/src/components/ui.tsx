@@ -17,6 +17,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { useAuth } from "../auth/AuthContext";
 import { CONTENT_MAX_WIDTH, useLayout } from "../lib/layout";
 import { fonts, radius, spacing, useStyles, useTheme, withAlpha, type Palette } from "../theme";
 import { CatMascot, SkeletonRows, type CatVariant } from "./CatMascot";
@@ -341,21 +342,24 @@ export function Avatar({ name, size = 44, color, uri }: { name: string; size?: n
 
 export function LoadingState({ label, variant = "building" }: { label?: string; variant?: CatVariant }) {
   const styles = useStyles(makeStyles);
+  const { user } = useAuth();
   return (
     <View style={styles.centerState}>
-      <CatMascot variant={variant} phrase={label} />
+      {user?.show_cat_mascot ? <CatMascot variant={variant} phrase={label} /> :
+        <Text accessibilityLiveRegion="polite" style={styles.stateText}>{label ?? "Загрузка…"}</Text>}
       <SkeletonRows />
     </View>
   );
 }
 
 export function EmptyState({ title, text, icon = "check" }: { title: string; text: string; icon?: IconName }) {
+  const { user } = useAuth();
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
   return (
     <GlassCard style={styles.empty}>
       <View style={styles.emptyInner}>
-        <CatMascot variant="empty" size={72} />
+        {user?.show_cat_mascot ? <CatMascot variant="empty" size={72} /> : null}
         <View style={[styles.stateIcon, { backgroundColor: colors.primarySoft }]}>
           <Feather name={icon} size={22} color={colors.primaryText} />
         </View>
@@ -367,12 +371,13 @@ export function EmptyState({ title, text, icon = "check" }: { title: string; tex
 }
 
 export function ErrorState({ message, retry }: { message: string; retry: () => void }) {
+  const { user } = useAuth();
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
   return (
     <GlassCard style={styles.empty}>
       <View style={styles.emptyInner}>
-        <CatMascot variant="error" size={72} />
+        {user?.show_cat_mascot ? <CatMascot variant="error" size={72} /> : null}
         <View style={[styles.stateIcon, { backgroundColor: colors.dangerSoft }]}>
           <Feather name="alert-triangle" size={22} color={colors.danger} />
         </View>

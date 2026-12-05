@@ -138,6 +138,7 @@ class UserOut(UserBrief):
 
 
 class MeOut(UserOut):
+    show_cat_mascot: bool = False
     timezone: str
     reminder_time: str | None
     reminder_enabled: bool

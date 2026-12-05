@@ -33,6 +33,7 @@ export interface OrganizationTheme {
 }
 
 export interface Me extends User {
+  show_cat_mascot?: boolean;
   email: string;
   timezone: string;
   reminder_time: string | null;

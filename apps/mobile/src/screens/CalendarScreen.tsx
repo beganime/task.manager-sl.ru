@@ -232,9 +232,11 @@ export function CalendarScreen({ openTask, liveVersion }: { openTask: (taskId: n
         }
       >
         <PageHeader eyebrow="Личное и проекты" title="Календарь" leading={!isWide ? <MenuButton /> : undefined} />
-        <View style={[styles.catRow, { paddingHorizontal: gutter }]}>
-          <MotivatorCat phrases={CALENDAR_CAT_PHRASES} variant="extra" size={52} />
-        </View>
+        {user?.show_cat_mascot ? (
+          <View style={[styles.catRow, { paddingHorizontal: gutter }]}>
+            <MotivatorCat phrases={CALENDAR_CAT_PHRASES} variant="extra" size={52} />
+          </View>
+        ) : null}
         {isWide ? (
           <View style={styles.columns}>
             <View style={styles.flex}>

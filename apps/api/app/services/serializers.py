@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.config import get_settings
 from app.enums import COMPANY_MANAGERS, UserRole
 from app.models import (
     ActivityLog,
@@ -297,6 +298,11 @@ def me_out(user: User) -> MeOut:
             text_color=user.organization.text_color,
         )
     return MeOut(
+        show_cat_mascot=(
+            user.role != UserRole.PERSONAL
+            and organization is not None
+            and organization.id == get_settings().students_life_mascot_org_id
+        ),
         id=user.id,
         full_name=user.full_name,
         role=user.role,

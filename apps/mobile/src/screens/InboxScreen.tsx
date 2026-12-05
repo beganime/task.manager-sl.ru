@@ -199,9 +199,11 @@ export function InboxScreen({
         {section === "notifications" || !canSeeTeam ? (
           <>
             {/* Кот докладывает обстановку: сколько уведомлений и прочитаны ли они. */}
-            <View style={[styles.catRow, { paddingHorizontal: gutter }]}>
-              <MotivatorCat phrases={inboxCatPhrases(unread, notifications.length)} variant="ready" size={52} />
-            </View>
+            {user?.show_cat_mascot ? (
+              <View style={[styles.catRow, { paddingHorizontal: gutter }]}>
+                <MotivatorCat phrases={inboxCatPhrases(unread, notifications.length)} variant="ready" size={52} />
+              </View>
+            ) : null}
             {unread > 0 ? (
               <View style={styles.readAll}>
                 <SecondaryButton title="Прочитать все" icon="check-square" onPress={() => void readAll()} />
