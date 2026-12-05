@@ -439,6 +439,7 @@ export interface FinanceInput {
 }
 
 export interface FinanceEntry extends Omit<FinanceInput, "request_key"> {
+  payroll_id?: number | null;
   voided_at: string | null;
   voided_by_name: string | null;
   void_reason: string | null;
@@ -455,3 +456,29 @@ export interface CompanyLedger {
   entries: FinanceEntry[];
   next_before: number | null;
 }
+
+export type PayKind = "salary" | "advance" | "bonus" | "overtime" | "transfer";
+export type PayMethod = "cash" | "card";
+export type PayAction = "issue" | "cancel" | "receive" | "dispute" | "confirm_late" | "return";
+export interface PayInput {
+  recipient_id: number;
+  kind: PayKind;
+  method: PayMethod;
+  amount: string;
+  pay_day: string | null;
+}
+export interface StaffPayment extends Omit<PayInput, "pay_day"> {
+  id: number;
+  pay_day: string;
+  recipient_name: string;
+  issuer_id: number | null;
+  issuer_name: string | null;
+  status: "scheduled" | "pending" | "received" | "disputed" | "returned" | "cancelled";
+  issued_at: string | null;
+  disputed_at: string | null;
+  closed_at: string | null;
+}
+export interface WalletSummary { balance: string; pending: number; can_payroll: boolean }
+export interface PayPage { items: StaffPayment[]; next_before: number | null }
+export interface PayDay {day: string; count: number}
+export interface PayMember {id: number; full_name: string}

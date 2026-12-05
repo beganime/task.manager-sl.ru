@@ -1,4 +1,5 @@
 import type {
+  PayInput, PayAction, StaffPayment, WalletSummary, PayPage, PayDay, PayMember,
   Attachment,
   AuthorEntry,
   BulkTaskCreateInput,
@@ -152,7 +153,20 @@ export type TaskUpdateInput = Partial<{
   tags: string[];
 }>;
 
+const walletUrl = "/organizations/current/wallet";
 export const api = {
+  wallet: (token: string) => request<WalletSummary>(walletUrl, token),
+  payCalendar: (token: string, start: string, end: string) =>
+    request<PayDay[]>(`${walletUrl}/calendar?start=${start}&end=${end}`, token),
+  payMembers: (token: string, term: string) =>
+    request<PayMember[]>(`${walletUrl}/members?q=${encodeURIComponent(term)}`, token),
+  payHistory: (token: string, day?: string, pending = false, before?: number) =>
+    request<PayPage>(`${walletUrl}/payments?pending_only=${pending}${day ? "&day=" + day : ""}${before ? "&before=" + before : ""}`, token),
+  createPayment: (token: string, input: PayInput, request_key: string) =>
+    request<StaffPayment>(walletUrl + "/payments", token, json("POST", {...input, request_key})),
+  payAction: (token: string, id: number, action: PayAction) =>
+    request<StaffPayment>(`${walletUrl}/payments/${id}/${action}`, token, json("POST")),
+
   financeAccess: (token: string) => request<FinanceAccess>("/organizations/current/finance/access", token),
   companyLedger: (token: string, before?: number) =>
     request<CompanyLedger>(`/organizations/current/finance${before ? "?before=" + before : ""}`, token),

@@ -5,6 +5,7 @@ import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native"
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { MotivatorCat, CALENDAR_CAT_PHRASES } from "../components/CatMascot";
+import { EmployeeWallet } from "../components/EmployeeWallet";
 import { EventDetailModal, EventFormModal } from "../components/EventModals";
 import { MenuButton } from "../components/drawer";
 import { statusTone } from "../components/TaskCard";
@@ -51,6 +52,9 @@ export function CalendarScreen({ openTask, liveVersion }: { openTask: (taskId: n
   const [cursor, setCursor] = useState({ year: now.getFullYear(), month: now.getMonth() });
   const [selected, setSelected] = useState(todayKey());
   const [items, setItems] = useState<CalendarItem[]>([]);
+  const [payDays,setPayDays] = useState<Record<string,number>>({});
+  const [payRevision,setPayRevision] = useState(0);
+  const [payError,setPayError] = useState("");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
@@ -63,6 +67,17 @@ export function CalendarScreen({ openTask, liveVersion }: { openTask: (taskId: n
   const grid = useMemo(() => monthGrid(cursor.year, cursor.month), [cursor]);
   const rangeFrom = toDayKey(grid[0] ?? new Date());
   const rangeTo = toDayKey(grid[grid.length - 1] ?? new Date());
+
+  useEffect(() => {
+    let active = true;
+    if (!token || !user?.organization?.id || user.role === "personal") {
+      setPayDays({}); setPayError(""); return;
+    }
+    api.payCalendar(token,rangeFrom,rangeTo).then(days => {
+      if (active) {setPayDays(Object.fromEntries(days.map(item=>[item.day,item.count])));setPayError("");}
+    }).catch(e=>{if(active){setPayDays({});setPayError(e.message);}});
+    return () => {active=false;};
+  },[token,user?.organization?.id,user?.role,rangeFrom,rangeTo,liveVersion,payRevision,refreshing]);
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -152,6 +167,7 @@ export function CalendarScreen({ openTask, liveVersion }: { openTask: (taskId: n
                 </Text>
               </View>
               <View style={styles.dots}>
+                {payDays[key] ? <View style={[styles.dot,{backgroundColor:colors.success}]} /> : null}
                 {dots.map((item) => (
                   <View key={`${item.kind}-${item.id}`} style={[styles.dot, { backgroundColor: item.color }]} />
                 ))}
@@ -170,7 +186,7 @@ export function CalendarScreen({ openTask, liveVersion }: { openTask: (taskId: n
 
   const agenda = (
     <View>
-      <SectionHeader title={formatLongDate(parseDayKey(selected))} count={dayItems.length} />
+      <SectionHeader title={formatLongDate(parseDayKey(selected))} count={dayItems.length+(payDays[selected]??0)} />
       <View style={[styles.agendaActions, { paddingHorizontal: gutter }]}>
         <View style={styles.flex}>
           <AddEventButton onPress={() => setEventFormOpen(true)} />
@@ -179,12 +195,16 @@ export function CalendarScreen({ openTask, liveVersion }: { openTask: (taskId: n
           <SecondaryButton title="Задача на эту дату" icon="check-circle" onPress={() => isCompanyManager(user?.role) ? setTaskFormOpen(true) : setLocalTaskOpen(true)} />
         </View>
       </View>
+      <View style={{paddingHorizontal:gutter,marginBottom:10}}>
+        <EmployeeWallet key={selected} day={selected} count={payDays[selected]} version={liveVersion+payRevision} onChange={()=>setPayRevision(v=>v+1)}/>
+        {payError ? <ErrorText>{payError}</ErrorText> : null}
+      </View>
       {error ? (
         <View style={{ paddingHorizontal: gutter }}>
           <ErrorText>{error}</ErrorText>
         </View>
       ) : null}
-      {!loading && dayItems.length === 0 ? (
+      {!loading && !payDays[selected] && dayItems.length === 0 ? (
         <Text style={[styles.emptyDay, { paddingHorizontal: gutter }]}>В этот день ничего не запланировано.</Text>
       ) : null}
       {dayItems.map((item) => (
@@ -324,6 +344,9 @@ function DateCalculator({ startDay, onOpenDate }: { startDay: string; onOpenDate
   const [days, setDays] = useState("10");
   const [mode, setMode] = useState<DateCalcMode>("business");
   const [result, setResult] = useState<DateCalcResult | null>(null);
+  const [payDays,setPayDays] = useState<Record<string,number>>({});
+  const [payRevision,setPayRevision] = useState(0);
+  const [payError,setPayError] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 

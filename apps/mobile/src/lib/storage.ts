@@ -51,3 +51,8 @@ export async function setPreference(key: string, value: string): Promise<void> {
   }
   await AsyncStorage.setItem(key, value);
 }
+
+export async function removePreference(key: string): Promise<void> {
+  if (isWeb) { webStorage()?.removeItem(key); return; }
+  await AsyncStorage.removeItem(key);
+}

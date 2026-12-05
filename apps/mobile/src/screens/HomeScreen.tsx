@@ -9,6 +9,7 @@ import { BrandLogo } from "../components/BrandLogo";
 import { ReminderModal, RoutineFormModal, RoutinesManageModal } from "../components/RoutineForms";
 import { ReminderCard, RoutineRow, RoutineTimerModal, WeekStrip } from "../components/ritual";
 import { useCompanyFinance } from "../components/CompanyFinance";
+import { EmployeeWallet } from "../components/EmployeeWallet";
 import { TaskCard } from "../components/TaskCard";
 import { CatMascot, MotivatorCat } from "../components/CatMascot";
 import { TaskFormModal } from "../components/TaskFormModal";
@@ -263,6 +264,9 @@ export function HomeScreen({
         </View>
         <View style={[styles.motivatorRow, { paddingHorizontal: gutter }]}>
           <MotivatorCat size={56} />
+        </View>
+        <View style={{paddingHorizontal:gutter,marginBottom:12}}>
+          <EmployeeWallet version={liveVersion + Number(refreshing)} />
         </View>
         {isWide ? (
           <View style={styles.columns}>

@@ -52,6 +52,7 @@ class EntryInput(BaseModel):
 
 
 class EntryOut(BaseModel):
+    payroll_id: int | None = None
     id: int
     kind: Kind
     amount: str
@@ -206,6 +207,7 @@ def money(minor: int) -> str:
 
 def entry_out(row: LedgerEntry) -> EntryOut:
     return EntryOut(
+        payroll_id=row.payroll_id,
         id=row.id,
         kind=row.kind,
         amount=money(row.amount_minor),
@@ -315,6 +317,8 @@ async def void_entry(
     )
     if row is None:
         raise HTTPException(404, "Операция не найдена")
+    if row.payroll_id is not None:
+        raise HTTPException(409, "Оформите возврат через карточку выплаты")
     if row.voided_at is None:
         row.voided_at = utcnow()
         row.voided_by_id = user.id

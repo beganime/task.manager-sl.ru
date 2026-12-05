@@ -8,6 +8,7 @@ from sqlalchemy import (
     String,
     UniqueConstraint,
     event,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -65,6 +66,7 @@ class LedgerEntry(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     organization_id: Mapped[int] = mapped_column(ForeignKey("organizations.id"))
     author_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    payroll_id: Mapped[int | None] = mapped_column(ForeignKey("staff_payments.id"), unique=True)
     author_name: Mapped[str] = mapped_column(String(160))
     request_key: Mapped[str] = mapped_column(String(80))
     kind: Mapped[str] = mapped_column(String(8))
@@ -78,3 +80,58 @@ class LedgerEntry(Base):
     voided_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     voided_by_name: Mapped[str | None] = mapped_column(String(160))
     void_reason: Mapped[str | None] = mapped_column(String(500))
+
+
+class EmployeeWallet(Base):
+    __tablename__ = "employee_wallets"
+    __table_args__ = (CheckConstraint("balance_minor >= 0"),)
+    organization_id: Mapped[int] = mapped_column(ForeignKey("organizations.id"), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    balance_minor: Mapped[int] = mapped_column(BigInteger)
+
+
+class StaffPayment(Base):
+    __tablename__ = "staff_payments"
+    __table_args__ = (
+        UniqueConstraint("organization_id", "creator_id", "request_key"),
+        CheckConstraint("amount_minor > 0"),
+        CheckConstraint("kind IN ('salary','advance','bonus','overtime','transfer')"),
+        CheckConstraint("method IN ('cash','card')"),
+        CheckConstraint(
+            "status IN ('scheduled','pending','received','disputed','returned','cancelled')"
+        ),
+        Index("ix_payment_recipient", "organization_id", "recipient_id", "status", "id"),
+        Index(
+            "ux_payroll_day",
+            "organization_id",
+            "recipient_id",
+            "pay_day",
+            "kind",
+            unique=True,
+            sqlite_where=text(
+                "kind IN ('salary','advance') AND status NOT IN ('cancelled','returned')"
+            ),
+            postgresql_where=text(
+                "kind IN ('salary','advance') AND status NOT IN ('cancelled','returned')"
+            ),
+        ),
+        Index("ix_payment_calendar", "organization_id", "pay_day", "kind"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    organization_id: Mapped[int] = mapped_column(ForeignKey("organizations.id"))
+    creator_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    recipient_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    recipient_name: Mapped[str] = mapped_column(String(160))
+    issuer_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    issuer_name: Mapped[str | None] = mapped_column(String(160))
+    request_key: Mapped[str] = mapped_column(String(80))
+    amount_minor: Mapped[int] = mapped_column(BigInteger)
+    kind: Mapped[str] = mapped_column(String(12))
+    method: Mapped[str] = mapped_column(String(8))
+    status: Mapped[str] = mapped_column(String(12))
+    pay_day: Mapped[date]
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    issued_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    disputed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    closed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    closed_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))

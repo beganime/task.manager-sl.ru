@@ -40,7 +40,7 @@ export function useCompanyFinance(refresh: number | boolean) {
   return {rights, available, open: setView, modal};
 }
 
-function formatAmount(value: string) {
+export function formatAmount(value: string) {
   const [integer = "0", fraction = "00"] = value.split(".");
   return integer.replace(/\B(?=(\d{3})+(?!\d))/g, " ") + "," + fraction + " TMT";
 }
@@ -113,7 +113,7 @@ function Journal({token}: {token: string}) {
       <Text style={{color:colors.textSubtle}}>{shownDate(item.business_date)} · {item.author_name}</Text>
       {item.note ? <Text style={{color:colors.text}}>{item.note}</Text> : null}
       {item.voided_at ? <Text style={{color:colors.textSubtle}}>Отменена · {item.voided_by_name} · {item.void_reason}</Text> :
-        canVoid && (voidId === item.id ? <View style={styles.stack}>
+        !item.payroll_id && canVoid && (voidId === item.id ? <View style={styles.stack}>
           <Field label="Причина отмены" value={reason} onChangeText={setReason} maxLength={500} />
           <PrimaryButton title="Подтвердить отмену" disabled={reason.trim().length < 2 || busy} onPress={() => void voidSelected()} />
           <SecondaryButton title="Оставить запись" disabled={busy} onPress={() => setVoidId(null)} />
