@@ -6,6 +6,7 @@ import type {
   CalendarRange,
   ChecklistItem,
   Dashboard,
+  CompanyLedger, FinanceAccess, FinanceEntry, FinanceInput,
   DateCalcMode,
   DateCalcResult,
   EventInput,
@@ -152,6 +153,13 @@ export type TaskUpdateInput = Partial<{
 }>;
 
 export const api = {
+  financeAccess: (token: string) => request<FinanceAccess>("/organizations/current/finance/access", token),
+  companyLedger: (token: string, before?: number) =>
+    request<CompanyLedger>(`/organizations/current/finance${before ? "?before=" + before : ""}`, token),
+  voidFinanceEntry: (token: string, id: number, reason: string) =>
+    request<FinanceEntry>(`/organizations/current/finance/entries/${id}/void`, token, json("POST", {reason})),
+  postFinanceEntry: (token: string, data: FinanceInput) =>
+    request<FinanceEntry>("/organizations/current/finance/entries", token, json("POST", data)),
   // --- авторизация и профиль ---
   login: (email: string, password: string, timezone: string) =>
     request<TokenResponse>("/auth/login", null, json("POST", { email, password, timezone })),

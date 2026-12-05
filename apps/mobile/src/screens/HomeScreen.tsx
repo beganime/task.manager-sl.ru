@@ -8,6 +8,7 @@ import type { TabKey } from "../components/BottomBar";
 import { BrandLogo } from "../components/BrandLogo";
 import { ReminderModal, RoutineFormModal, RoutinesManageModal } from "../components/RoutineForms";
 import { ReminderCard, RoutineRow, RoutineTimerModal, WeekStrip } from "../components/ritual";
+import { useCompanyFinance } from "../components/CompanyFinance";
 import { TaskCard } from "../components/TaskCard";
 import { CatMascot, MotivatorCat } from "../components/CatMascot";
 import { TaskFormModal } from "../components/TaskFormModal";
@@ -68,6 +69,7 @@ export function HomeScreen({
   const [manageOpen, setManageOpen] = useState(false);
   const [reminderOpen, setReminderOpen] = useState(false);
   const [fabOpen, setFabOpen] = useState(false);
+  const finance = useCompanyFinance(fabOpen || refreshing);
   const [taskFormOpen, setTaskFormOpen] = useState(false);
   const [overloadOpen, setOverloadOpen] = useState(false);
   const [notice, setNotice] = useState("");
@@ -279,6 +281,9 @@ export function HomeScreen({
         <>
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setFabOpen(false)} accessibilityLabel="Закрыть меню" />
           <View style={[styles.fabMenu, isWide ? styles.fabMenuWide : null]}>
+            {finance.available ? <FabAction icon="book-open" label={finance.rights.view_ledger ? "Общий счёт" : "Мои операции"} onPress={() => { setFabOpen(false); finance.open("journal"); }} /> : null}
+            {finance.rights.post_income ? <FabAction icon="arrow-down-left" label="Добавить доход" onPress={() => { setFabOpen(false); finance.open("income"); }} /> : null}
+            {finance.rights.post_expense ? <FabAction icon="arrow-up-right" label="Добавить расход" onPress={() => { setFabOpen(false); finance.open("expense"); }} /> : null}
             <FabAction icon="sunrise" label="Привычка" onPress={() => openRoutineForm(null)} />
             <FabAction
               icon="check-circle"
@@ -300,6 +305,7 @@ export function HomeScreen({
         <Feather name={fabOpen ? "x" : "plus"} size={26} color={colors.onStrong} />
       </Pressable>
 
+      {finance.modal}
       <RoutineTimerModal
         routine={timerRoutine}
         visible={timerRoutine !== null}

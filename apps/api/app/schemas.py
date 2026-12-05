@@ -874,6 +874,7 @@ class AdminUserUpdate(BaseModel):
 
 
 class AdminUserOut(BaseModel):
+    organization_id: int | None = None
     id: int
     email: str
     full_name: str

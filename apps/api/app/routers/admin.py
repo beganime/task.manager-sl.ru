@@ -162,6 +162,7 @@ async def _task_counts_by_user(session: AsyncSession) -> dict[int, tuple[int, in
 
 def _admin_user_out(user: User, counts: tuple[int, int, int] = (0, 0, 0)) -> AdminUserOut:
     return AdminUserOut(
+        organization_id=user.organization_id,
         id=user.id,
         email=user.email,
         full_name=user.full_name,

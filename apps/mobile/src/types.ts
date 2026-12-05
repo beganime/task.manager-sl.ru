@@ -420,3 +420,38 @@ export function isCompanyManager(role: UserRole | undefined): boolean {
 export function canViewTeamActivity(role: UserRole | undefined): boolean {
   return role === "superadmin" || role === "leader" || role === "admin";
 }
+
+export interface FinanceAccess {
+  view_ledger: boolean;
+  post_income: boolean;
+  post_expense: boolean;
+}
+
+export type EntryKind = "income" | "expense";
+
+export interface FinanceInput {
+  request_key: string;
+  kind: EntryKind;
+  amount: string;
+  business_date: string;
+  category: string;
+  note: string;
+}
+
+export interface FinanceEntry extends Omit<FinanceInput, "request_key"> {
+  voided_at: string | null;
+  voided_by_name: string | null;
+  void_reason: string | null;
+  id: number;
+  author_name: string;
+  created_at: string;
+}
+
+export interface CompanyLedger {
+  currency: "TMT";
+  income: string | null;
+  expense: string | null;
+  balance: string | null;
+  entries: FinanceEntry[];
+  next_before: number | null;
+}

@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <title>Elite Task — Панель управления</title>
     <link rel="stylesheet" href="/admin-assets/styles.css" />
-    <script src="/admin-assets/app.js?v=sales1" defer></script>
+    <script src="/admin-assets/app.js?v=ledger1" defer></script>
   </head>
   <body>
     <main id="login-view" class="login-shell">
@@ -34,6 +34,7 @@
         <nav>
           <button class="nav-item active" data-view="overview"><span>◫</span>Обзор</button>
           <button class="nav-item" data-view="users"><span>◎</span>Пользователи</button>
+          <button class="nav-item" data-view="roles"><span>♧</span>Должности</button>
           <button class="nav-item" data-view="projects"><span>◇</span>Проекты</button>
           <button class="nav-item" data-view="tasks"><span>✓</span>Задачи</button>
           <button class="nav-item" data-view="integrations"><span>↗</span>Интеграции</button>
@@ -83,6 +84,11 @@
         <section id="view-users" class="view">
           <div class="toolbar panel glass"><input id="user-search" type="search" placeholder="Поиск по имени или email" /><button id="add-user" class="button button-primary">+ Добавить пользователя</button></div>
           <article class="panel glass"><div class="table-wrap"><table><thead><tr><th>Пользователь</th><th>Роль</th><th>Руководитель</th><th>Задачи</th><th>Просрочено</th><th>Статус</th><th></th></tr></thead><tbody id="users-table"></tbody></table></div></article>
+        </section>
+
+        <section id="view-roles" class="view">
+          <div class="toolbar panel glass"><p>Назначайте одну или несколько должностей в разделе «Пользователи».</p><button id="add-role" class="button button-primary">Добавить должность</button></div>
+          <article class="panel glass"><div class="table-wrap"><table><thead><tr><th>Должность</th><th>Доступ к счёту</th></tr></thead><tbody id="roles-table"></tbody></table></div></article>
         </section>
 
         <section id="view-projects" class="view">

@@ -8,6 +8,7 @@ import { MotivatorCat, TASK_CAT_PHRASES } from "../components/CatMascot";
 import { MenuButton } from "../components/drawer";
 import { TaskFolders } from "../components/TaskFolders";
 import { TaskCard } from "../components/TaskCard";
+import { useCompanyFinance } from "../components/CompanyFinance";
 import { TaskFormModal } from "../components/TaskFormModal";
 import { LocalTaskModal } from "../components/LocalTaskModal";
 import { Chip, EmptyState, ErrorState, IconButton, LoadingState, PageHeader, PrimaryButton, Screen, type IconName } from "../components/ui";
@@ -52,6 +53,7 @@ export function TasksScreen({
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  const finance = useCompanyFinance(refreshing);
   const [creating, setCreating] = useState(false);
   const [localCreating, setLocalCreating] = useState(false);
   const [editingLocal, setEditingLocal] = useState<LocalTask | null>(null);
@@ -127,6 +129,12 @@ export function TasksScreen({
         action={isWide ? taskActions : undefined}
       />
       {!isWide ? <View style={{ paddingHorizontal: gutter, alignItems: "flex-end", marginBottom: 12 }}>{taskActions}</View> : null}
+      {finance.available ? <View style={{paddingHorizontal:gutter, marginBottom:12, flexDirection:"row", flexWrap:"wrap", gap:8}}>
+        <PrimaryButton compact tone="strong" icon="book-open" title={finance.rights.view_ledger ? "Общий счёт" : "Мои операции"} onPress={() => finance.open("journal")} />
+        {finance.rights.post_income ? <PrimaryButton compact icon="arrow-down-left" title="Добавить доход" onPress={() => finance.open("income")} /> : null}
+        {finance.rights.post_expense ? <PrimaryButton compact icon="arrow-up-right" title="Добавить расход" onPress={() => finance.open("expense")} /> : null}
+      </View> : null}
+      {finance.modal}
       {token ? <TaskFolders token={token} folders={folders} selected={folder} onSelect={setFolder} onChanged={() => void load()} movingTask={movingTask} onMoveClose={() => setMovingTask(null)} /> : null}
       <View style={styles.filterContainer}>
         <ScrollView

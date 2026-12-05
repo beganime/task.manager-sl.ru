@@ -108,7 +108,7 @@ async function startApp() {
   $("#sidebar-user").innerHTML = `<strong>${esc(state.me.full_name)}</strong><span>${esc(roleLabels[state.me.role])} · ${esc(state.me.email)}</span>`;
   // Управление компаниями доступно только суперадминистратору платформы.
   if ($("#nav-orgs")) $("#nav-orgs").hidden = !state.me.is_superadmin;
-  for (const item of $$(".nav-item")) item.hidden = !state.me.is_superadmin && item.dataset.view !== "users";
+  for (const item of $$(".nav-item")) item.hidden = !state.me.is_superadmin && !["users", "roles"].includes(item.dataset.view);
   if (!state.me.is_superadmin) {
     setView("users");
     await loadUsers();
@@ -125,6 +125,7 @@ function setView(view) {
   $$(".view").forEach((item) => item.classList.toggle("active", item.id === `view-${view}`));
   const titles = {
     overview: ["Контроль бизнеса", "Аналитический обзор"],
+    roles: ["Моя компания", "Должности и доступ к счёту"],
     users: ["Оргструктура", "Пользователи и доступ"],
     projects: ["Портфель", "Корпоративные проекты"],
     tasks: ["Исполнение", "Все корпоративные задачи"],
@@ -135,6 +136,7 @@ function setView(view) {
   };
   $("#page-eyebrow").textContent = titles[view][0];
   $("#page-title").textContent = titles[view][1];
+  if (view === "roles") void loadJobRoles().catch(error => toast(error.message, true));
   if (view === "tasks") void loadTasks();
   if (view === "integrations") void loadIntegrationKeys();
   if (view === "notifications") void loadNotifications();
@@ -234,6 +236,47 @@ async function loadUsers(query = $("#user-search")?.value.trim() || "") {
   renderUsers(query);
 }
 
+const rolesUrl = "/organizations/current/roles";
+const financeRights = {
+  view_ledger: "Весь журнал и остаток",
+  post_income: "Добавление дохода",
+  post_expense: "Добавление расхода",
+};
+
+async function loadJobRoles() {
+  const roles = await api(rolesUrl);
+  $("#roles-table").innerHTML = roles.map(role => {
+    const rights = Object.entries(financeRights).filter(([key]) => role[key]).map(([, label]) => label);
+    return `<tr><td>${esc(role.name)}</td><td>${rights.join(" · ") || "Без доступа к счёту"}</td></tr>`;
+  }).join("");
+}
+
+async function assignJobRoles(id) {
+  const user = state.users.find(person => person.id === id);
+  if (!user) return;
+  const url = `${rolesUrl}/members/${id}`;
+  const [roles, assignment] = await Promise.all([api(rolesUrl), api(url)]);
+  openModal(`Должности · ${user.full_name}`, roles.map(role =>
+    `<label class="check-row wide"><input type="checkbox" name="role" value="${role.id}" ${assignment.role_ids.includes(role.id) ? "checked" : ""}> ${esc(role.name)}</label>`
+  ).join(""), async form => {
+    await api(url, {method:"PUT", body:JSON.stringify({role_ids:new FormData(form).getAll("role").map(Number)})});
+    closeModal(); toast("Должности сохранены");
+  });
+}
+
+$("#add-role").addEventListener("click", () => {
+  openModal("Новая должность", `<label class="wide">Название<input name="name" maxlength="80" minlength="2" required></label>` +
+    Object.entries(financeRights).map(([key, label]) =>
+      `<label class="check-row wide"><input type="checkbox" name="${key}"> ${label}</label>`
+    ).join(""), async form => {
+      const data = new FormData(form);
+      const role = {name:data.get("name")};
+      for (const key of Object.keys(financeRights)) role[key] = data.has(key);
+      await api(rolesUrl, {method:"POST", body:JSON.stringify(role)});
+      closeModal(); await loadJobRoles(); toast("Должность добавлена");
+    });
+});
+
 function managerName(id) {
   return state.users.find((user) => user.id === id)?.full_name || "—";
 }
@@ -241,7 +284,7 @@ function managerName(id) {
 function renderUsers(query = "") {
   const normalized = query.toLocaleLowerCase("ru-RU");
   const visibleUsers = state.users.filter((user) => !normalized || `${user.full_name} ${user.email}`.toLocaleLowerCase("ru-RU").includes(normalized));
-  $("#users-table").innerHTML = visibleUsers.length ? visibleUsers.map((user) => `<tr><td><div class="person"><strong>${esc(user.full_name)}</strong><span>${esc(user.email)}</span></div></td><td><span class="badge">${esc(roleLabels[user.role])}</span></td><td>${esc(managerName(user.manager_id))}</td><td>${user.open_tasks} / ${user.total_tasks}</td><td><span class="badge ${user.overdue_tasks ? "red" : "green"}">${user.overdue_tasks}</span></td><td><span class="badge ${user.is_active ? "green" : "gray"}">${user.is_active ? "Активен" : "Отключён"}</span></td><td><div class="row-actions"><button data-action="edit-user" data-id="${user.id}">Изменить</button>${user.id !== state.me.id && user.is_active ? `<button data-action="delete-user" data-id="${user.id}">Отключить</button>` : ""}</div></td></tr>`).join("") : `<tr><td colspan="7" class="empty">Пользователи не найдены</td></tr>`;
+  $("#users-table").innerHTML = visibleUsers.length ? visibleUsers.map((user) => `<tr><td><div class="person"><strong>${esc(user.full_name)}</strong><span>${esc(user.email)}</span></div></td><td><span class="badge">${esc(roleLabels[user.role])}</span></td><td>${esc(managerName(user.manager_id))}</td><td>${user.open_tasks} / ${user.total_tasks}</td><td><span class="badge ${user.overdue_tasks ? "red" : "green"}">${user.overdue_tasks}</span></td><td><span class="badge ${user.is_active ? "green" : "gray"}">${user.is_active ? "Активен" : "Отключён"}</span></td><td><div class="row-actions">${user.organization_id && user.organization_id === state.me.organization?.id && user.role !== "personal" ? `<button data-action="staff-roles" data-id="${user.id}">Должности</button>` : ""}<button data-action="edit-user" data-id="${user.id}">Изменить</button>${user.id !== state.me.id && user.is_active ? `<button data-action="delete-user" data-id="${user.id}">Отключить</button>` : ""}</div></td></tr>`).join("") : `<tr><td colspan="7" class="empty">Пользователи не найдены</td></tr>`;
 }
 
 async function loadProjects() {
@@ -426,6 +469,7 @@ document.addEventListener("click", (event) => {
         toast("Компания подключена. Передайте администратору логин и временный пароль.");
       }, "Активировать доступ");
   }
+  if (action === "staff-roles") void assignJobRoles(id).catch(error => toast(error.message, true));
   if (action === "edit-user") userModal(state.users.find((item) => item.id === id));
   if (action === "delete-user") void confirmAction("Отключить пользователя и завершить его активные сессии?", async () => { await api(`/admin/users/${id}`, { method: "DELETE" }); await loadUsers(); await loadAnalytics(); }, "Пользователь отключён");
   if (action === "edit-project") projectModal(state.projects.find((item) => item.id === id));
