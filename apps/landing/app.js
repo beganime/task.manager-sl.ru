@@ -1,10 +1,10 @@
 const copy={ru:{
-announce:"Открыт ранний доступ к Elite Task",announceCta:"Стать тестировщиком →",
-navFeatures:"Возможности",navBusiness:"Для бизнеса",navPricing:"Тарифы",navFaq:"Вопросы",navTesting:"Тестирование",login:"Вход",
+announce:"Elite Task для компаний",announceCta:"Подать заявку →",
+navFeatures:"Возможности",navBusiness:"Для бизнеса",navPricing:"Тарифы",navFaq:"Вопросы",navTesting:"Покупка",login:"Вход",
 eyebrow:"Задачи. Команда. Результат.",
 heroTitle:"Работайте в своём ритме.<br><em>Достигайте большего.</em>",
 heroText:"Elite Task собирает задачи, проекты, календарь и рабочую нагрузку команды в одном спокойном и понятном пространстве.",
-getStarted:"Начать",trust1:"Понятные приоритеты",trust2:"Контроль нагрузки",trust3:"Работа с телефона",
+getStarted:"Оставить заявку",trust1:"Понятные приоритеты",trust2:"Контроль нагрузки",trust3:"Работа с телефона",
 float1:"Фокус на сегодня",float2:"Команда без перегруза",
 featuresTitle:"От идеи до результата — в одном потоке",featuresSub:"Всё, что нужно команде для ежедневной работы, — без лишней сложности.",
 f1t:"Мой день",f1d:"Приоритеты, напоминания и ежедневные ритуалы помогают держать темп.",
@@ -19,31 +19,31 @@ bizText:"Elite Task окупается с первых недель: меньш�
 biz1t:"Ничего не теряется",biz1d:"Задачи перестают тонуть в чатах и почте — каждая имеет владельца и срок.",
 biz2t:"Прозрачность без контроля",biz2d:"Руководитель видит прогресс и загрузку команды без микроменеджмента и статус-митингов.",
 biz3t:"Один инструмент вместо пяти",biz3d:"Задачи, календарь, проекты и аналитика в одной подписке — проще и дешевле зоопарка сервисов.",
-biz4t:"Старт за один день",biz4d:"Не нужно внедрение и обучение — команда работает в Elite Task с первого дня.",
+biz4t:"Внедрение с агентом",biz4d:"На встрече агент покажет, как настроить команду и начать работу.",
 pricingEyebrow:"Тарифы",pricingTitle:"Простая подписка для любой команды",
-pricingText:"Сейчас Elite Task в закрытом тестировании — ранние клиенты получат специальные условия на запуске.",
-p1name:"Старт",p1desc:"Личная продуктивность и небольшие проекты",p1price:"Бесплатно",p1per:"на время тестирования",
-p1f1:"Задачи, подзадачи и чек-листы",p1f2:"Календарь и напоминания",p1f3:"Мобильное приложение и веб",p1cta:"Начать бесплатно",
-p2badge:"Для команд",p2name:"Команда",p2desc:"Совместная работа от 3 до 50 человек",p2price:"Подписка",p2per:"спецусловия первым клиентам",
-p2f1:"Всё из тарифа «Старт»",p2f2:"Проекты и роли команды",p2f3:"Аналитика нагрузки и сроков",p2f4:"Приоритетная поддержка",p2cta:"Получить ранний доступ",
-p3name:"Бизнес",p3desc:"Компании от 50 человек и требовательные команды",p3price:"По запросу",p3per:"индивидуальные условия",
-p3f1:"Всё из тарифа «Команда»",p3f2:"Выделенный менеджер",p3f3:"SLA и помощь с внедрением",p3cta:"Обсудить условия",
+pricingText:"Выберите пакет мест. Договор, оплата и обучение оформляются лично у агента в Туркменистане.",
+p1name:"Старт",p1desc:"До 150 сотрудников",p1price:"150 мест",p1per:"стоимость по договору",
+p1f1:"Задачи, подзадачи и чек-листы",p1f2:"Календарь и напоминания",p1f3:"Мобильное приложение и веб",p1cta:"Выбрать Старт",
+p2badge:"Для команд",p2name:"Команда",p2desc:"До 1 000 сотрудников",p2price:"1 000 мест",p2per:"стоимость по договору",
+p2f1:"Всё из тарифа «Старт»",p2f2:"Проекты и роли команды",p2f3:"Аналитика нагрузки и сроков",p2f4:"История действий",p2cta:"Выбрать Команду",
+p3name:"Бизнес",p3desc:"До 10 000 сотрудников",p3price:"10 000 мест",p3per:"условия внедрения согласуются",
+p3f1:"Всё из тарифа «Команда»",p3f2:"Согласование объёма подключения",p3f3:"Инструктаж для администратора",p3cta:"Выбрать Бизнес",
 faqEyebrow:"Вопросы",faqTitle:"Частые вопросы",
-q1:"Можно ли попробовать Elite Task бесплатно?",a1:"Да. Закрытое тестирование полностью бесплатно — оставьте заявку, и мы пришлём доступ.",
-q2:"Когда появятся платные тарифы?",a2:"С публичным запуском. Участники тестирования и ранние клиенты получат специальные условия подписки.",
+q1:"Как оплатить тариф?",a1:"Оставьте контакты. Агент в Туркменистане согласует встречу для подписания договора и оплаты.",
+q2:"Кто подключает сотрудников?",a2:"После подтверждения покупки администратор вашей компании получает доступ и самостоятельно добавляет коллег.",
 q3:"Насколько безопасны данные компании?",a3:"Доступ строится на ролях: сотрудники видят только свои проекты, а руководитель — свою команду.",
 q4:"Работает ли Elite Task на телефоне?",a4:"Да, есть мобильное приложение и веб-версия — задачи синхронизируются между устройствами.",
-early:"Ранний доступ",testTitle:"Помогите сделать Elite Task лучше",testText:"Присоединяйтесь к закрытому тестированию. Мы пришлём инструкции и будем рады честной обратной связи.",
-fullName:"ФИО",country:"Страна",city:"Город",comment:"Комментарий",send:"Стать тестировщиком",
-ctaTitle:"Готовы навести порядок в задачах?",ctaText:"Оставьте заявку — подключим вашу команду к закрытому тестированию и зарезервируем специальные условия подписки.",ctaBtn:"Запросить доступ",
+early:"Подключение",testTitle:"Заявка на покупку тарифа",testText:"Укажите рабочую почту. Агент свяжется с вами для согласования условий и встречи.",
+company:"Компания",seats:"Тариф",fullName:"ФИО",country:"Страна",city:"Город",comment:"Комментарий",send:"Отправить заявку",
+ctaTitle:"Готовы навести порядок в задачах?",ctaText:"Подберите тариф для своей команды и согласуйте подключение с агентом.",ctaBtn:"Выбрать тариф",
 privacy:"Конфиденциальность",support:"Поддержка",
 success:"Спасибо! Заявка принята — мы свяжемся с вами.",error:"Не удалось отправить заявку. Попробуйте ещё раз."},en:{
-announce:"Early access to Elite Task is open",announceCta:"Become a tester →",
-navFeatures:"Features",navBusiness:"For business",navPricing:"Pricing",navFaq:"FAQ",navTesting:"Beta testing",login:"Login",
+announce:"Elite Task for companies",announceCta:"Request a plan →",
+navFeatures:"Features",navBusiness:"For business",navPricing:"Pricing",navFaq:"FAQ",navTesting:"Purchase",login:"Login",
 eyebrow:"Tasks. Team. Results.",
 heroTitle:"Work in your rhythm.<br><em>Achieve more.</em>",
 heroText:"Elite Task brings tasks, projects, calendar and team workload together in one calm, focused workspace.",
-getStarted:"Get Started",trust1:"Clear priorities",trust2:"Balanced workload",trust3:"Mobile-first",
+getStarted:"Request a plan",trust1:"Clear priorities",trust2:"Balanced workload",trust3:"Mobile-first",
 float1:"Focus on today",float2:"A team without overload",
 featuresTitle:"From idea to outcome — in one flow",featuresSub:"Everything your team needs for daily work, without unnecessary complexity.",
 f1t:"My day",f1d:"Priorities, reminders and daily routines keep your work moving.",
@@ -58,26 +58,50 @@ bizText:"Elite Task pays for itself within weeks: fewer lost tasks, fewer pointl
 biz1t:"Nothing gets lost",biz1d:"Tasks stop drowning in chats and inboxes — each one has an owner and a deadline.",
 biz2t:"Transparency without control",biz2d:"Managers see progress and team workload without micromanagement or status meetings.",
 biz3t:"One tool instead of five",biz3d:"Tasks, calendar, projects and analytics in a single subscription — simpler and cheaper than a zoo of services.",
-biz4t:"Up and running in a day",biz4d:"No rollout or training needed — your team works in Elite Task from day one.",
+biz4t:"Agent onboarding",biz4d:"An agent will show you how to set up the team.",
 pricingEyebrow:"Pricing",pricingTitle:"A simple subscription for any team",
-pricingText:"Elite Task is in closed beta — early customers will get special launch pricing.",
-p1name:"Starter",p1desc:"Personal productivity and small projects",p1price:"Free",p1per:"during the beta",
-p1f1:"Tasks, subtasks and checklists",p1f2:"Calendar and reminders",p1f3:"Mobile app and web",p1cta:"Start for free",
-p2badge:"For teams",p2name:"Team",p2desc:"Collaboration for 3 to 50 people",p2price:"Subscription",p2per:"special terms for early customers",
-p2f1:"Everything in Starter",p2f2:"Projects and team roles",p2f3:"Workload and deadline analytics",p2f4:"Priority support",p2cta:"Get early access",
-p3name:"Business",p3desc:"Companies of 50+ and demanding teams",p3price:"On request",p3per:"individual terms",
-p3f1:"Everything in Team",p3f2:"Dedicated account manager",p3f3:"SLA and onboarding assistance",p3cta:"Discuss terms",
+pricingText:"Choose a seat package. Sign the contract, pay and receive training in person through an agent in Turkmenistan.",
+p1name:"Starter",p1desc:"Up to 150 employees",p1price:"150 seats",p1per:"contract pricing",
+p1f1:"Tasks, subtasks and checklists",p1f2:"Calendar and reminders",p1f3:"Mobile app and web",p1cta:"Choose Starter",
+p2badge:"For teams",p2name:"Team",p2desc:"Up to 1,000 employees",p2price:"1,000 seats",p2per:"contract pricing",
+p2f1:"Everything in Starter",p2f2:"Projects and team roles",p2f3:"Workload and deadline analytics",p2f4:"Activity history",p2cta:"Choose Team",
+p3name:"Business",p3desc:"Up to 10,000 employees",p3price:"10,000 seats",p3per:"deployment by agreement",
+p3f1:"Everything in Team",p3f2:"Deployment planning",p3f3:"Administrator training",p3cta:"Choose Business",
 faqEyebrow:"FAQ",faqTitle:"Frequently asked questions",
-q1:"Can I try Elite Task for free?",a1:"Yes. The closed beta is completely free — leave a request and we will send you access.",
-q2:"When will paid plans arrive?",a2:"At the public launch. Beta participants and early customers will receive special subscription terms.",
+q1:"How do we pay?",a1:"Submit your contact details. An agent in Turkmenistan will arrange a meeting to sign the contract and take payment.",
+q2:"Who adds employees?",a2:"Once the purchase is confirmed, your company administrator receives access and adds employees.",
 q3:"How secure is company data?",a3:"Access is role-based: employees see only their own projects, and managers see their team.",
 q4:"Does Elite Task work on mobile?",a4:"Yes, there is a mobile app and a web version — tasks sync across devices.",
-early:"Early access",testTitle:"Help us shape Elite Task",testText:"Join our closed beta. We will send access instructions and welcome your honest feedback.",
-fullName:"Full name",country:"Country",city:"City",comment:"Comment",send:"Become a tester",
-ctaTitle:"Ready to bring order to your tasks?",ctaText:"Leave a request — we will onboard your team to the closed beta and reserve special subscription terms.",ctaBtn:"Request access",
+early:"Onboarding",testTitle:"Request a plan",testText:"Enter your work email. An agent will contact you to arrange a meeting.",
+company:"Company",seats:"Plan",fullName:"Full name",country:"Country",city:"City",comment:"Comment",send:"Submit request",
+ctaTitle:"Ready to bring order to your tasks?",ctaText:"Select a plan and arrange onboarding with an agent.",ctaBtn:"Choose a plan",
 privacy:"Privacy",support:"Support",
 success:"Thank you! Your application is in — we will contact you.",error:"Could not submit your application. Please try again."}};
 let locale=localStorage.getItem("elite-landing-locale")||((navigator.language||"").startsWith("ru")?"ru":"en");
 function translate(){document.documentElement.lang=locale;document.querySelectorAll("[data-i]").forEach(el=>{const v=copy[locale][el.dataset.i];if(v!==undefined)el.innerHTML=v});document.querySelector("#locale").textContent=locale==="ru"?"EN":"RU"}
 document.querySelector("#locale").addEventListener("click",()=>{locale=locale==="ru"?"en":"ru";localStorage.setItem("elite-landing-locale",locale);translate()});translate();
-document.querySelector("#tester-form").addEventListener("submit",async e=>{e.preventDefault();const form=e.currentTarget,button=form.querySelector("button"),message=document.querySelector("#form-message"),data=Object.fromEntries(new FormData(form));button.disabled=true;message.textContent="";try{const response=await fetch("/public/tester-applications",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...data,locale})});if(!response.ok){const body=await response.json().catch(()=>({}));throw new Error(body.detail||copy[locale].error)}form.reset();message.style.color="#2f7d5b";message.textContent=copy[locale].success}catch(error){message.style.color="#b83d2d";message.textContent=error.message||copy[locale].error}finally{button.disabled=false}});
+const purchaseForm = document.querySelector("#purchase-form");
+document.querySelectorAll("[data-seats]").forEach(link => link.addEventListener("click", () => {
+  purchaseForm.elements.seats.value = link.dataset.seats;
+}));
+purchaseForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = purchaseForm.querySelector("button");
+  const message = document.querySelector("#form-message");
+  const data = Object.fromEntries(new FormData(purchaseForm));
+  button.disabled = true;
+  message.textContent = "";
+  try {
+    const response = await fetch("/public/purchases", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({...data, seats: Number(data.seats)})
+    });
+    if (!response.ok) throw new Error(copy[locale].error);
+    purchaseForm.reset();
+    message.textContent = copy[locale].success;
+  } catch {
+    message.textContent = copy[locale].error;
+  } finally {
+    button.disabled = false;
+  }
+});

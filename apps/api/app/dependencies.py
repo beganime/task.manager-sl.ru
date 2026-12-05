@@ -51,7 +51,7 @@ async def get_current_user(
 
 def require_roles(*roles: UserRole) -> Callable[..., Coroutine[Any, Any, User]]:
     async def dependency(user: User = Depends(get_current_user)) -> User:
-        if user.role not in roles:
+        if user.role not in roles and not (UserRole.SUPERADMIN in roles and user.is_superadmin):
             raise HTTPException(status_code=403, detail="Недостаточно прав")
         return user
 

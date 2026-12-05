@@ -110,24 +110,11 @@ async def is_project_member(session: AsyncSession, user_id: int, project_id: int
 
 
 def same_organization_clause(user: User) -> ColumnElement[bool]:
-    """SQL-условие «запись относится к компании пользователя».
-
-    Записи без компании (None) считаются общими — это наследие данных,
-    созданных до появления мультитенантности.
-    """
-    if user.organization_id is None:
-        return true()
-    return or_(
-        Project.organization_id == user.organization_id,
-        Project.organization_id.is_(None),
-    )
+    return Project.organization_id == user.organization_id if user.organization_id else false()
 
 
 def same_organization(user: User, organization_id: int | None) -> bool:
-    """То же условие на уровне Python для точечных проверок."""
-    if user.organization_id is None or organization_id is None:
-        return True
-    return user.organization_id == organization_id
+    return user.organization_id is not None and user.organization_id == organization_id
 
 
 async def can_access_project(session: AsyncSession, user: User, project: Project) -> bool:
@@ -313,7 +300,7 @@ async def ensure_assignment_allowed(
             raise HTTPException(status_code=422, detail="Исполнитель не состоит в проекте")
         return assignee
 
-    if assignee.role == UserRole.PERSONAL:
+    if assignee.organization_id != project.organization_id or assignee.role == UserRole.PERSONAL:
         raise HTTPException(
             status_code=422, detail="Личный аккаунт нельзя назначить на задачу компании"
         )

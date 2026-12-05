@@ -47,6 +47,7 @@ from app.schemas import (
     TeamTelegramStatusOut,
     UserBrief,
 )
+from app.routers.sales import owner as platform_owner
 from app.security import hash_password
 from app.services.access import (
     ensure_assignment_allowed,
@@ -89,11 +90,21 @@ def _ensure_leader_operation(actor: User, target_role: UserRole) -> None:
         raise HTTPException(status_code=403, detail="Только руководитель управляет ролью leader")
 
 
-async def _validate_manager(session: AsyncSession, manager_id: int | None) -> User | None:
+async def reserve_seat(session: AsyncSession, organization_id: int | None) -> None:
+    org = await session.get(Organization, organization_id, with_for_update=True) if organization_id else None
+    if not org:
+        raise HTTPException(422, "Укажите компанию")
+    if org.seat_limit is not None:
+        used = await session.scalar(select(func.count(User.id)).where(User.organization_id == org.id, User.is_active.is_(True)))
+        if used >= org.seat_limit:
+            raise HTTPException(409, "Все места по договору заняты")
+
+
+async def _validate_manager(session: AsyncSession, manager_id: int | None, organization_id: int | None) -> User | None:
     if manager_id is None:
         return None
     manager = await session.get(User, manager_id)
-    if manager is None or not manager.is_active or manager.role not in (
+    if manager is None or manager.organization_id != organization_id or not manager.is_active or manager.role not in (
         UserRole.LEADER, UserRole.ADMIN, UserRole.CHIEF_MANAGER
     ):
         raise HTTPException(
@@ -174,12 +185,9 @@ async def list_admin_users(
 ) -> list[AdminUserOut]:
     statement = select(User)
     # Админ/руководитель компании видит только свою компанию; суперадмин — всех.
-    if not is_platform_admin(actor) and actor.organization_id is not None:
+    if not is_platform_admin(actor):
         statement = statement.where(
-            or_(
-                User.organization_id == actor.organization_id,
-                User.organization_id.is_(None),
-            )
+            User.organization_id == actor.organization_id
         )
     if not include_inactive:
         statement = statement.where(User.is_active.is_(True))
@@ -201,13 +209,14 @@ async def create_admin_user(
 ) -> AdminUserOut:
     if payload.role == UserRole.PERSONAL:
         raise HTTPException(status_code=422, detail="Личный аккаунт создаётся через регистрацию")
+    if payload.role == UserRole.SUPERADMIN:
+        raise HTTPException(403, "Владелец платформы уже назначен")
     _ensure_leader_operation(actor, payload.role)
     exists = await session.scalar(
         select(User.id).where(func.lower(User.email) == payload.email.lower())
     )
     if exists is not None:
         raise HTTPException(status_code=409, detail="Пользователь с такой почтой уже существует")
-    await _validate_manager(session, payload.manager_id)
     if payload.role == UserRole.MANAGER and payload.manager_id is None:
         raise HTTPException(status_code=422, detail="Для сотрудника назначьте руководителя")
     # По умолчанию сотрудник создаётся в компании того, кто его заводит.
@@ -222,6 +231,8 @@ async def create_admin_user(
         if org_exists is None:
             raise HTTPException(status_code=404, detail="Компания не найдена")
         organization_id = payload.organization_id
+    await _validate_manager(session, payload.manager_id, organization_id)
+    await reserve_seat(session, organization_id)
     user = User(
         email=payload.email.lower(),
         full_name=payload.full_name,
@@ -246,7 +257,7 @@ async def update_admin_user(
     session: AsyncSession = Depends(get_session),
 ) -> AdminUserOut:
     target = await session.get(User, user_id)
-    if target is None:
+    if target is None or (not is_platform_admin(actor) and (target.organization_id != actor.organization_id or is_platform_admin(target))):
         raise HTTPException(status_code=404, detail="Пользователь не найден")
     _ensure_leader_operation(actor, target.role)
     if (
@@ -258,6 +269,10 @@ async def update_admin_user(
             status_code=422,
             detail="Личный аккаунт нельзя переводить в корпоративный через админ-панель",
         )
+    if payload.role == UserRole.SUPERADMIN or (is_platform_admin(target) and (payload.role is not None or payload.is_active is False or payload.email is not None)):
+        raise HTTPException(403, "Учётная запись владельца защищена")
+    if payload.is_active is True and not target.is_active:
+        await reserve_seat(session, target.organization_id)
     if payload.role is not None:
         if payload.role == UserRole.PERSONAL:
             raise HTTPException(
@@ -292,7 +307,7 @@ async def update_admin_user(
     if payload.role is not None:
         target.role = payload.role
     if "manager_id" in payload.model_fields_set:
-        await _validate_manager(session, payload.manager_id)
+        await _validate_manager(session, payload.manager_id, target.organization_id)
         target.manager_id = payload.manager_id
     if target.role == UserRole.MANAGER and target.manager_id is None:
         raise HTTPException(status_code=422, detail="Для сотрудника назначьте руководителя")
@@ -324,9 +339,9 @@ async def deactivate_admin_user(
     session: AsyncSession = Depends(get_session),
 ) -> Response:
     target = await session.get(User, user_id)
-    if target is None:
+    if target is None or (not is_platform_admin(actor) and (target.organization_id != actor.organization_id or is_platform_admin(target))):
         raise HTTPException(status_code=404, detail="Пользователь не найден")
-    if target.id == actor.id:
+    if target.id == actor.id or is_platform_admin(target):
         raise HTTPException(status_code=422, detail="Нельзя отключить собственный аккаунт")
     _ensure_leader_operation(actor, target.role)
     target.is_active = False
@@ -418,7 +433,7 @@ async def _admin_projects_out(
 @router.get("/projects", response_model=list[AdminProjectOut])
 async def list_admin_projects(
     include_archived: bool = True,
-    _: User = Depends(require_roles(*ADMIN_ROLES)),
+    _: User = Depends(platform_owner),
     session: AsyncSession = Depends(get_session),
 ) -> list[AdminProjectOut]:
     statement = select(Project).where(Project.is_personal.is_(False))
@@ -431,12 +446,16 @@ async def list_admin_projects(
 @router.post("/projects", response_model=AdminProjectOut, status_code=201)
 async def create_admin_project(
     payload: AdminProjectCreate,
-    _: User = Depends(require_roles(*ADMIN_ROLES)),
+    _: User = Depends(platform_owner),
     session: AsyncSession = Depends(get_session),
 ) -> AdminProjectOut:
     member_ids = set(payload.member_ids) | {payload.owner_id}
-    await _validate_corporate_users(session, member_ids)
+    members = await _validate_corporate_users(session, member_ids)
+    organization_id = members[payload.owner_id].organization_id
+    if not organization_id or any(member.organization_id != organization_id for member in members.values()):
+        raise HTTPException(422, "Участники должны принадлежать одной компании")
     project = Project(
+        organization_id=organization_id,
         name=payload.name.strip(),
         description=payload.description,
         owner_id=payload.owner_id,
@@ -457,7 +476,7 @@ async def create_admin_project(
 async def update_admin_project(
     project_id: int,
     payload: AdminProjectUpdate,
-    _: User = Depends(require_roles(*ADMIN_ROLES)),
+    _: User = Depends(platform_owner),
     session: AsyncSession = Depends(get_session),
 ) -> AdminProjectOut:
     project = await session.get(Project, project_id)
@@ -468,12 +487,14 @@ async def update_admin_project(
         if field in payload.model_fields_set and value is not None:
             setattr(project, field, value)
     owner_id = payload.owner_id if payload.owner_id is not None else project.owner_id
+    if payload.owner_id is not None or payload.member_ids is not None:
+        members = await _validate_corporate_users(session, set(payload.member_ids or []) | {owner_id})
+        if any(member.organization_id != project.organization_id for member in members.values()):
+            raise HTTPException(422, "Участники должны принадлежать компании проекта")
     if payload.owner_id is not None:
-        await _validate_corporate_users(session, {payload.owner_id})
         project.owner_id = payload.owner_id
     if payload.member_ids is not None:
         member_ids = set(payload.member_ids) | {owner_id}
-        await _validate_corporate_users(session, member_ids)
         await session.execute(
             delete(ProjectMember).where(ProjectMember.project_id == project.id)
         )
@@ -498,7 +519,7 @@ async def update_admin_project(
 @router.delete("/projects/{project_id}", status_code=204)
 async def archive_admin_project(
     project_id: int,
-    _: User = Depends(require_roles(*ADMIN_ROLES)),
+    _: User = Depends(platform_owner),
     session: AsyncSession = Depends(get_session),
 ) -> Response:
     project = await session.get(Project, project_id)
@@ -549,7 +570,7 @@ async def list_admin_tasks(
     project_id: int | None = None,
     status: TaskStatus | None = None,
     limit: int = Query(default=200, ge=1, le=500),
-    _: User = Depends(require_roles(*ADMIN_ROLES)),
+    _: User = Depends(platform_owner),
     session: AsyncSession = Depends(get_session),
 ) -> list[AdminTaskOut]:
     statement = (
@@ -573,7 +594,7 @@ async def list_admin_tasks(
 @router.post("/tasks", response_model=AdminTaskOut, status_code=201)
 async def create_admin_task(
     payload: TaskCreate,
-    actor: User = Depends(require_roles(*ADMIN_ROLES)),
+    actor: User = Depends(platform_owner),
     session: AsyncSession = Depends(get_session),
 ) -> AdminTaskOut:
     project = await session.get(Project, payload.project_id)
@@ -638,7 +659,7 @@ async def create_admin_task(
 async def update_admin_task(
     task_id: int,
     payload: TaskUpdate,
-    actor: User = Depends(require_roles(*ADMIN_ROLES)),
+    actor: User = Depends(platform_owner),
     session: AsyncSession = Depends(get_session),
 ) -> AdminTaskOut:
     task = await session.scalar(
@@ -744,7 +765,7 @@ async def update_admin_task(
 @router.delete("/tasks/{task_id}", status_code=204)
 async def cancel_admin_task(
     task_id: int,
-    actor: User = Depends(require_roles(*ADMIN_ROLES)),
+    actor: User = Depends(platform_owner),
     session: AsyncSession = Depends(get_session),
 ) -> Response:
     task = await session.scalar(
@@ -783,7 +804,7 @@ async def cancel_admin_task(
 
 @router.get("/analytics", response_model=AdminAnalyticsOut)
 async def admin_analytics(
-    _: User = Depends(require_roles(*ADMIN_ROLES)),
+    _: User = Depends(platform_owner),
     session: AsyncSession = Depends(get_session),
 ) -> AdminAnalyticsOut:
     now = utcnow()
@@ -1054,7 +1075,7 @@ async def push_deliveries(
         .order_by(NotificationDelivery.created_at.desc())
         .limit(limit)
     )
-    if not is_platform_admin(actor) and actor.organization_id is not None:
+    if not is_platform_admin(actor):
         statement = statement.where(User.organization_id == actor.organization_id)
     if user_id is not None:
         statement = statement.where(NotificationDelivery.user_id == user_id)
@@ -1087,12 +1108,9 @@ async def telegram_status(
         .where(User.role.in_(CORPORATE_ROLES), User.is_active.is_(True))
         .order_by(User.full_name)
     )
-    if not is_platform_admin(actor) and actor.organization_id is not None:
+    if not is_platform_admin(actor):
         statement = statement.where(
-            or_(
-                User.organization_id == actor.organization_id,
-                User.organization_id.is_(None),
-            )
+            User.organization_id == actor.organization_id
         )
     users = list(await session.scalars(statement))
     connected_ids = set(

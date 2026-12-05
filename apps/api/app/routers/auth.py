@@ -50,6 +50,7 @@ from app.security import (
     login_limiter,
     verify_password,
 )
+from app.services.access import is_platform_admin
 from app.services.onboarding import create_personal_space, default_routines
 from app.services.serializers import me_out
 from app.services.timeutils import is_valid_timezone
@@ -252,6 +253,8 @@ async def delete_account(
     record, while credentials, profile data, device tokens and personal settings
     are removed immediately.
     """
+    if is_platform_admin(user):
+        raise HTTPException(403, "Аккаунт владельца платформы защищён от удаления")
     user_id = user.id
     avatar_path = (
         resolve_storage_path(user.avatar_storage_name)

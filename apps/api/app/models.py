@@ -34,6 +34,7 @@ class Organization(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(160), unique=True, index=True)
+    seat_limit: Mapped[int | None] = mapped_column(Integer)
     # Тема компании в HEX (#RRGGBB): приложение подменяет ею базовую палитру.
     primary_color: Mapped[str] = mapped_column(String(9), default="#F07A2B", server_default="#F07A2B")
     background_color: Mapped[str] = mapped_column(String(9), default="#F7F4F0", server_default="#F7F4F0")
@@ -680,3 +681,16 @@ class TesterApplication(Base):
     status: Mapped[str] = mapped_column(String(24), default="new", index=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
+
+class PurchaseRequest(Base):
+    __tablename__ = "purchase_requests"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company: Mapped[str] = mapped_column(String(160))
+    contact: Mapped[str] = mapped_column(String(160))
+    email: Mapped[str] = mapped_column(String(255))
+    seats: Mapped[int] = mapped_column(Integer)
+    contract: Mapped[str | None] = mapped_column(String(120), unique=True)
+    organization_id: Mapped[int | None] = mapped_column(ForeignKey("organizations.id"), unique=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    activated_at: Mapped[datetime | None] = mapped_column(UTCDateTime)

@@ -32,8 +32,8 @@ function resolveFile(urlPath) {
 const server = http.createServer((req, res) => {
   const urlPath = decodeURIComponent(req.url.split("?")[0]);
 
-  // Mock the tester-application API so the form works in local preview.
-  if (req.method === "POST" && urlPath === "/public/tester-applications") {
+  // Mock the purchase API so the form works in local preview.
+  if (req.method === "POST" && urlPath === "/public/purchases") {
     let body = "";
     req.on("data", (c) => (body += c));
     req.on("end", () => {

@@ -107,13 +107,14 @@ async def calculate(
 def visible_events_clause(user: User):
     """Личные события + события проектов, где пользователь — участник."""
     member_of = select(ProjectMember.project_id).where(ProjectMember.user_id == user.id)
-    company = Event.scope == EventScope.COMPANY if user.role in CORPORATE_ROLES else False
+    company = (Event.scope == EventScope.COMPANY) & Event.owner_id.in_(select(User.id).where(User.organization_id == user.organization_id)) if user.role in CORPORATE_ROLES and user.organization_id else False
     return or_(Event.owner_id == user.id, Event.project_id.in_(member_of), company)
 
 
 async def can_edit_event(session: AsyncSession, user: User, event: Event) -> bool:
     if event.scope == EventScope.COMPANY:
-        return is_company_manager(user)
+        owner = await session.get(User, event.owner_id)
+        return bool(owner and user.organization_id and owner.organization_id == user.organization_id and is_company_manager(user))
     if event.owner_id == user.id:
         return True
     if event.project_id is None:
@@ -123,7 +124,7 @@ async def can_edit_event(session: AsyncSession, user: User, event: Event) -> boo
         return False
     if project.owner_id == user.id:
         return True
-    return not project.is_personal and is_company_manager(user)
+    return project.organization_id == user.organization_id and not project.is_personal and is_company_manager(user)
 
 
 async def event_out(session: AsyncSession, user: User, event: Event) -> EventOut:
@@ -317,6 +318,7 @@ async def create_event(
                 select(User.id).where(
                     User.is_active.is_(True),
                     User.role.in_(CORPORATE_ROLES),
+                    User.organization_id == user.organization_id,
                     User.id != user.id,
                 )
             )

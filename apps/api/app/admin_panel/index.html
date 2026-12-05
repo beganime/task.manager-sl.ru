@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <title>Elite Task — Панель управления</title>
     <link rel="stylesheet" href="/admin-assets/styles.css" />
-    <script src="/admin-assets/app.js" defer></script>
+    <script src="/admin-assets/app.js?v=sales1" defer></script>
   </head>
   <body>
     <main id="login-view" class="login-shell">
@@ -21,7 +21,7 @@
           <p id="login-error" class="form-error" hidden></p>
           <button class="button button-primary" type="submit">Войти в панель</button>
         </form>
-        <p class="login-note">Доступ разрешён только ролям leader и admin.</p>
+        <p class="login-note">Вход для владельца платформы и администраторов компаний.</p>
       </section>
     </main>
 
@@ -39,7 +39,7 @@
           <button class="nav-item" data-view="integrations"><span>↗</span>Интеграции</button>
           <button class="nav-item" data-view="notifications"><span>✉</span>Уведомления</button>
           <button class="nav-item" data-view="orgs" id="nav-orgs" hidden><span>▣</span>Компании</button>
-          <button class="nav-item" data-view="testers"><span>◎</span>Тестировщики</button>
+          <button class="nav-item" data-view="testers"><span>◎</span>Покупки</button>
         </nav>
         <div class="sidebar-foot">
           <div id="sidebar-user" class="user-card"></div>
@@ -133,10 +133,10 @@
 
         <section id="view-testers" class="view">
           <div class="toolbar panel glass">
-            <div><strong>Заявки на тестирование</strong><p class="muted">Контакты участников закрытого теста Elite Task.</p></div>
+            <div><strong>Заявки на покупку</strong><p class="muted">Подтвердите договор и оплату после встречи с агентом.</p></div>
             <button id="refresh-testers" class="button button-secondary">Обновить</button>
           </div>
-          <article class="panel glass"><div class="table-wrap"><table><thead><tr><th>Участник</th><th>Локация</th><th>Комментарий</th><th>Дата</th><th>Статус</th><th></th></tr></thead><tbody id="testers-table"></tbody></table></div></article>
+          <article class="panel glass"><div class="table-wrap"><table><thead><tr><th>Компания</th><th>Контакт</th><th>Места</th><th>Дата</th><th>Статус</th><th></th></tr></thead><tbody id="testers-table"></tbody></table></div></article>
         </section>
       </section>
     </div>

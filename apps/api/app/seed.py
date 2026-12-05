@@ -69,11 +69,6 @@ async def seed_database(session: AsyncSession) -> None:
         )
         # Платформенным администратором становится только аккаунт владельца платформы;
         # управление компаниями больше не привязано к роли руководителя.
-        await session.execute(
-            update(User)
-            .where(User.role == UserRole.LEADER, User.email == "admin@manager-sl.ru")
-            .values(role=UserRole.SUPERADMIN, is_superadmin=False)
-        )
         orphan_projects = select(Project.id).where(
             Project.organization_id.is_(None), Project.parent_id.is_(None)
         )

@@ -9,7 +9,7 @@ from app import main
 from app.config import get_settings
 from app.db import create_schema, get_session
 from app.main import app
-from app.routers import recurring
+from app.routers import recurring, notifications
 from app.security import login_limiter
 from app.seed import seed_database
 
@@ -30,6 +30,8 @@ def client(tmp_path, monkeypatch) -> Iterator[TestClient]:
     monkeypatch.setattr(main, "create_schema", isolated_schema)
     monkeypatch.setattr(main, "SessionLocal", test_session)
     monkeypatch.setattr(recurring, "SessionLocal", test_session)
+    # WebSocket handlers open their own session instead of the HTTP dependency.
+    monkeypatch.setattr(notifications, "SessionLocal", test_session)
     monkeypatch.setattr(get_settings(), "upload_dir", str(tmp_path / "uploads"))
     login_limiter.clear()
 

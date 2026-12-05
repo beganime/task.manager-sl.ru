@@ -178,10 +178,9 @@ def test_push_delivery_log_endpoint(client):
     assert all("telegram_connected" in item for item in telegram.json())
 
 
-def test_superadmin_role_manages_companies_and_plain_leader_cannot(client):
+def test_only_existing_owner_manages_companies_and_plain_leader_cannot(client):
     leader_headers = leader(client)  # в демо-сиде у руководителя стоит флаг платформенного админа
 
-    # Создаём пользователя с ролью superadmin — ей доступны компании без флага.
     created = client.post(
         "/admin/users",
         headers=leader_headers,
@@ -192,15 +191,11 @@ def test_superadmin_role_manages_companies_and_plain_leader_cannot(client):
             "role": "superadmin",
         },
     )
-    assert created.status_code == 201, created.text
+    assert created.status_code == 403, created.text
+    assert client.get("/organizations", headers=leader_headers).status_code == 200
+    assert client.delete("/auth/me", headers=leader_headers).status_code == 403
 
     from tests.conftest import login_headers
-
-    root_headers = login_headers(client, "root@platform.ru", password="secret123")
-    me = client.get("/auth/me", headers=root_headers).json()
-    assert me["role"] == "superadmin"
-    assert me["is_superadmin"] is True
-    assert client.get("/organizations", headers=root_headers).status_code == 200
 
     # Обычный руководитель без платформенных прав компаниями управлять не может.
     created2 = client.post(

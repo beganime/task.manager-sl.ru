@@ -159,6 +159,7 @@ async def bridge_projects(
         await session.scalars(
             select(Project).where(
                 Project.is_archived.is_(False),
+                Project.organization_id == owner.organization_id,
                 (Project.owner_id == owner.id) | Project.id.in_(member_projects),
             )
         )
@@ -171,7 +172,7 @@ async def bridge_users(
     _: User = Depends(integration_owner),
     session: AsyncSession = Depends(get_session),
 ) -> list[dict[str, Any]]:
-    users = list(await session.scalars(select(User).where(User.is_active.is_(True))))
+    users = list(await session.scalars(select(User).where(User.is_active.is_(True), User.organization_id == _.organization_id)))
     return [{"id": item.id, "full_name": item.full_name, "email": item.email} for item in users]
 
 
@@ -205,6 +206,8 @@ async def bridge_crm_lead(
     _: User = Depends(integration_owner),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
+    if _.organization_id != 1:
+        raise HTTPException(403, "Интеграция Manager SL доступна только Students Life")
     lead = await session.scalar(
         select(ExternalLead).where(
             ExternalLead.source == "manager_sl",
@@ -242,6 +245,8 @@ async def bridge_crm_report(
     _: User = Depends(integration_owner),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, bool]:
+    if _.organization_id != 1:
+        raise HTTPException(403, "Интеграция Manager SL доступна только Students Life")
     channel = await session.scalar(
         select(TelegramLeadChannel).where(TelegramLeadChannel.source == "manager_sl")
     )
@@ -278,6 +283,7 @@ async def _lead_project(session: AsyncSession, actor: User) -> Project:
     project = await session.scalar(
         select(Project).where(
             Project.name == settings.crm_lead_project_name,
+            Project.organization_id == 1,
             Project.is_personal.is_(False),
         )
     )
@@ -286,6 +292,7 @@ async def _lead_project(session: AsyncSession, actor: User) -> Project:
             select(User)
             .where(
                 User.is_active.is_(True),
+                User.organization_id == 1,
                 User.role.in_((UserRole.LEADER, UserRole.ADMIN, UserRole.CHIEF_MANAGER)),
             )
             .order_by(User.id)
@@ -294,6 +301,7 @@ async def _lead_project(session: AsyncSession, actor: User) -> Project:
             raise RuntimeError("Нет активного руководителя для проекта заявок")
         project = Project(
             name=settings.crm_lead_project_name,
+            organization_id=1,
             description="Автоматические задачи по заявкам Students Life",
             owner_id=owner.id,
             color="#F07A2B",
@@ -542,6 +550,7 @@ async def _show_assignee_picker(
     query: str = "",
 ) -> None:
     statement = select(User).where(
+        User.organization_id == user.organization_id,
         User.is_active.is_(True),
         User.role.in_((UserRole.MANAGER, UserRole.CHIEF_MANAGER)),
     )
@@ -668,7 +677,7 @@ async def telegram_webhook(
     _, actor = linked
     command = text.split(maxsplit=1)[0].split("@", 1)[0].lower() if text else ""
     if command == "/testers_here":
-        if actor.role not in (UserRole.LEADER, UserRole.ADMIN, UserRole.CHIEF_MANAGER):
+        if actor.organization_id != 1 or actor.role not in (UserRole.LEADER, UserRole.ADMIN, UserRole.CHIEF_MANAGER):
             await asyncio.to_thread(
                 _send_telegram,
                 actor_chat_id,
@@ -702,7 +711,7 @@ async def telegram_webhook(
         )
         return {"ok": True}
     if command == "/leads_here":
-        if actor.role not in (UserRole.LEADER, UserRole.ADMIN, UserRole.CHIEF_MANAGER):
+        if actor.organization_id != 1 or actor.role not in (UserRole.LEADER, UserRole.ADMIN, UserRole.CHIEF_MANAGER):
             await asyncio.to_thread(
                 _send_telegram,
                 actor_chat_id,
@@ -781,7 +790,7 @@ async def telegram_webhook(
             return {"ok": True}
         if action == "noop":
             return {"ok": True}
-        if actor.role == UserRole.PERSONAL:
+        if actor.organization_id != 1 or actor.role == UserRole.PERSONAL:
             await asyncio.to_thread(
                 _send_telegram,
                 actor_chat_id,
@@ -951,7 +960,7 @@ async def telegram_webhook(
         elif action == "assignee":
             assignee_id = int(parts[2])
             assignee = await session.get(User, assignee_id)
-            if assignee is None or not assignee.is_active:
+            if assignee is None or assignee.organization_id != actor.organization_id or not assignee.is_active:
                 await asyncio.to_thread(_send_telegram, chat_id, "Сотрудник недоступен.")
                 return {"ok": True}
             projects = list(

@@ -30,6 +30,7 @@ from app.routers import (
     users,
 )
 from app.seed import seed_database
+from app.routers import manager_bridge, sales
 
 settings = get_settings()
 ADMIN_PANEL_DIR = Path(__file__).parent / "admin_panel"
@@ -124,6 +125,8 @@ app.include_router(tasks.router)
 app.include_router(dashboard.router)
 app.include_router(devices.router)
 app.include_router(integrations.router)
+app.include_router(manager_bridge.router)
+app.include_router(sales.router)
 app.include_router(team.router)
 app.include_router(notifications.router)
 app.include_router(search.router)

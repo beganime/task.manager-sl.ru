@@ -56,8 +56,7 @@ async def list_templates(
         statement = statement.where(
             RecurringTaskTemplate.project_id.in_(
                 select(Project.id).where(
-                    (Project.organization_id == user.organization_id)
-                    | (Project.organization_id.is_(None))
+                    Project.organization_id == user.organization_id
                 )
             )
         )

@@ -35,10 +35,7 @@ def visible_users_statement(viewer: User):
     statement = select(User).where(User.is_active.is_(True))
     if not is_platform_admin(viewer) and viewer.organization_id is not None:
         statement = statement.where(
-            or_(
-                User.organization_id == viewer.organization_id,
-                User.organization_id.is_(None),
-            )
+            User.organization_id == viewer.organization_id
         )
     if is_company_manager(viewer):
         return statement.where(User.role.in_(CORPORATE_ROLES))
@@ -93,7 +90,7 @@ async def get_avatar(
     if not requester or not requester.is_active or requester.token_version != payload.token_version:
         raise credentials_error()
     user = await session.get(User, user_id)
-    if user is None or user.avatar_storage_name is None:
+    if user is None or user.avatar_storage_name is None or (user.organization_id != requester.organization_id and not is_platform_admin(requester)):
         raise HTTPException(status_code=404, detail="Аватарка не найдена")
     path = resolve_storage_path(user.avatar_storage_name)
     content_type = ALLOWED_TYPES.get(path.suffix.lower(), "application/octet-stream")

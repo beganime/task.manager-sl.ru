@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
 from app.db import get_session
-from app.dependencies import require_roles
+from app.routers.sales import owner
 from app.enums import UserRole
 from app.models import TelegramLeadChannel, TelegramSubscription, TesterApplication, User
 from app.routers.integrations import _send_telegram
@@ -32,7 +32,7 @@ async def _notify_test_application(session: AsyncSession, item: TesterApplicatio
         await session.scalars(
             select(TelegramSubscription.chat_id)
             .join(User, User.id == TelegramSubscription.user_id)
-            .where(User.is_active.is_(True), User.role.in_(ADMIN_ROLES))
+            .where(User.is_active.is_(True), User.organization_id == 1, User.role.in_(ADMIN_ROLES))
         )
     )
     text = (
@@ -81,7 +81,7 @@ async def create_tester_application(
 
 @router.get("/admin/tester-applications", response_model=list[TesterApplicationOut])
 async def list_tester_applications(
-    _: User = Depends(require_roles(*ADMIN_ROLES)),
+    _: User = Depends(owner),
     session: AsyncSession = Depends(get_session),
 ) -> list[TesterApplication]:
     return list(await session.scalars(select(TesterApplication).order_by(TesterApplication.created_at.desc())))
@@ -91,7 +91,7 @@ async def list_tester_applications(
 async def update_tester_application(
     application_id: int,
     payload: TesterApplicationUpdate,
-    _: User = Depends(require_roles(*ADMIN_ROLES)),
+    _: User = Depends(owner),
     session: AsyncSession = Depends(get_session),
 ) -> TesterApplication:
     item = await session.get(TesterApplication, application_id)
@@ -106,7 +106,7 @@ async def update_tester_application(
 @router.delete("/admin/tester-applications/{application_id}", status_code=204)
 async def delete_tester_application(
     application_id: int,
-    _: User = Depends(require_roles(*ADMIN_ROLES)),
+    _: User = Depends(owner),
     session: AsyncSession = Depends(get_session),
 ) -> Response:
     item = await session.get(TesterApplication, application_id)

@@ -91,7 +91,7 @@ async function authenticate(email, password) {
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     }),
   });
-  if (!["superadmin", "leader", "admin"].includes(response.user.role)) throw new Error("Недостаточно прав для административной панели");
+  if (!response.user.is_superadmin && !["leader", "admin"].includes(response.user.role)) throw new Error("Недостаточно прав для административной панели");
   state.token = response.access_token;
   state.me = response.user;
   localStorage.setItem("elite-admin-token", state.token);
@@ -99,7 +99,7 @@ async function authenticate(email, password) {
 
 async function startApp() {
   if (!state.me) state.me = await api("/auth/me");
-  if (!["superadmin", "leader", "admin"].includes(state.me.role)) {
+  if (!state.me.is_superadmin && !["leader", "admin"].includes(state.me.role)) {
     logout(false);
     throw new Error("Недостаточно прав для административной панели");
   }
@@ -108,6 +108,13 @@ async function startApp() {
   $("#sidebar-user").innerHTML = `<strong>${esc(state.me.full_name)}</strong><span>${esc(roleLabels[state.me.role])} · ${esc(state.me.email)}</span>`;
   // Управление компаниями доступно только суперадминистратору платформы.
   if ($("#nav-orgs")) $("#nav-orgs").hidden = !state.me.is_superadmin;
+  for (const item of $$(".nav-item")) item.hidden = !state.me.is_superadmin && item.dataset.view !== "users";
+  if (!state.me.is_superadmin) {
+    setView("users");
+    await loadUsers();
+    return;
+  }
+  setView("overview");
   await Promise.all([loadUsers(), loadProjects(), loadAnalytics()]);
   if (state.me.is_superadmin) state.orgs = await api("/organizations");
 }
@@ -124,7 +131,7 @@ function setView(view) {
     integrations: ["Автоматизация", "Интеграции и API-доступ"],
     notifications: ["Коммуникации", "Доставка уведомлений"],
     orgs: ["Платформа", "Компании и фирменные темы"],
-    testers: ["Обратная связь", "Участники тестирования"],
+    testers: ["Продажи", "Заявки на покупку"],
   };
   $("#page-eyebrow").textContent = titles[view][0];
   $("#page-title").textContent = titles[view][1];
@@ -178,14 +185,13 @@ async function loadNotifications() {
 }
 
 async function loadTesters() {
-  state.testers = await api("/admin/tester-applications");
-  const labels = { new: "Новая", contacted: "Связались", accepted: "Принят", rejected: "Отклонён" };
-  $("#testers-table").innerHTML = state.testers.length
-    ? state.testers.map((item) => `<tr><td><div class="person"><strong>${esc(item.full_name)}</strong><span>${esc(item.email)}</span></div></td><td>${esc(item.country)}, ${esc(item.city)}</td><td>${esc(item.comment || "—")}</td><td>${formatDate(item.created_at, true)}</td><td><select data-action="tester-status" data-id="${item.id}">${Object.entries(labels).map(([value,label]) => `<option value="${value}" ${item.status === value ? "selected" : ""}>${label}</option>`).join("")}</select></td><td><button data-action="delete-tester" data-id="${item.id}">Удалить</button></td></tr>`).join("")
-    : `<tr><td colspan="6" class="empty">Заявок пока нет</td></tr>`;
+  state.testers = await api("/admin/purchases");
+  $("#testers-table").innerHTML = state.testers.map(order => `<tr><td>${esc(order.company)}</td><td>${esc(order.contact)}<br>${esc(order.email)}</td><td>${order.seats}</td><td>${formatDate(order.created_at)}</td><td>${order.organization_id ? esc(order.contract) : "Ожидает встречи"}</td><td>${order.organization_id ? "Подключена" : `<button data-action="activate" data-id="${order.id}">Подтвердить оплату</button>`}</td></tr>`).join("") || '<tr><td colspan="6">Заявок пока нет</td></tr>';
 }
 
 async function loadAnalytics() {
+  if (!state.me?.is_superadmin) return;
+  if (!state.me?.is_superadmin) return;
   state.analytics = await api("/admin/analytics");
   renderAnalytics();
   $("#updated-at").textContent = `Обновлено ${formatDate(state.analytics.generated_at, true)}`;
@@ -239,6 +245,8 @@ function renderUsers(query = "") {
 }
 
 async function loadProjects() {
+  if (!state.me?.is_superadmin) return;
+  if (!state.me?.is_superadmin) return;
   const activeOnly = $("#projects-active-only")?.checked;
   state.projects = await api(`/admin/projects?include_archived=${activeOnly ? "false" : "true"}`);
   renderProjects();
@@ -314,7 +322,7 @@ function userModal(user = null) {
   openModal(user ? "Изменить пользователя" : "Новый пользователь", `
     <label>Имя<input name="full_name" value="${esc(user?.full_name || "")}" required minlength="2"></label>
     <label>Email<input name="email" type="email" value="${esc(user?.email || "")}" required></label>
-    <label>Роль<select name="role" ${editingPersonal ? "disabled" : ""}>${editingPersonal ? `<option value="personal" selected>Личный аккаунт</option>` : `<option value="manager" ${!user || user.role === "manager" ? "selected" : ""}>Сотрудник</option><option value="chief_manager" ${user?.role === "chief_manager" ? "selected" : ""}>Главный менеджер</option><option value="admin" ${user?.role === "admin" ? "selected" : ""}>Администратор</option>${state.me.role === "leader" || state.me.role === "superadmin" ? `<option value="leader" ${user?.role === "leader" ? "selected" : ""}>Руководитель</option>` : ""}${state.me.role === "superadmin" ? `<option value="superadmin" ${user?.role === "superadmin" ? "selected" : ""}>Суперадмин платформы</option>` : ""}`}</select></label>
+    <label>Роль<select name="role" ${editingPersonal ? "disabled" : ""}>${editingPersonal ? `<option value="personal" selected>Личный аккаунт</option>` : `<option value="manager" ${!user || user.role === "manager" ? "selected" : ""}>Сотрудник</option><option value="chief_manager" ${user?.role === "chief_manager" ? "selected" : ""}>Главный менеджер</option><option value="admin" ${user?.role === "admin" ? "selected" : ""}>Администратор</option>${state.me.role === "leader" || state.me.is_superadmin ? `<option value="leader" ${user?.role === "leader" ? "selected" : ""}>Руководитель</option>` : ""}`}</select></label>
     ${editingPersonal ? "" : `<label>Руководитель<select name="manager_id">${managersOptions(user?.manager_id || (!user ? state.me.id : null))}</select></label>`}
     ${!user && state.me.is_superadmin && (state.orgs || []).length ? `<label>Компания<select name="organization_id">${state.orgs.map((org) => `<option value="${org.id}">${esc(org.name)}</option>`).join("")}</select></label>` : ""}
     <label>Рабочий день, минут<input name="workday_minutes" type="number" min="60" max="960" value="${user?.workday_minutes || 480}" required></label>
@@ -324,9 +332,9 @@ function userModal(user = null) {
     const data = Object.fromEntries(new FormData(form));
     const payload = {
       full_name: data.full_name,
-      email: data.email,
+      ...(!user || data.email !== user.email ? { email: data.email } : {}),
       ...(editingPersonal ? {} : {
-        role: data.role,
+        ...(!user || data.role !== user.role ? { role: data.role } : {}),
         manager_id: data.manager_id ? Number(data.manager_id) : null,
       }),
       workday_minutes: Number(data.workday_minutes),
@@ -406,6 +414,18 @@ document.addEventListener("click", (event) => {
   if (!button) return;
   const id = Number(button.dataset.id);
   const action = button.dataset.action;
+  if (action === "activate") {
+    const order = state.testers.find(item => item.id === id);
+    openModal("Подключить " + order.company, `
+      <label>Номер подписанного договора<input name="contract" maxlength="120" required></label>
+      <label>Почта администратора<input type="email" name="admin_email" value="${esc(order.email)}" required></label>
+      <label>Временный пароль для передачи агентом<input type="password" minlength="12" maxlength="128" name="password" required autocomplete="new-password"></label>
+      <label><input type="checkbox" required> Агент подтвердил договор и оплату</label>`, async form => {
+        await api(`/admin/purchases/${id}/activate`, {method:"POST", body:JSON.stringify(Object.fromEntries(new FormData(form)))});
+        closeModal(); await loadTesters(); await loadUsers(); state.orgs = await api("/organizations");
+        toast("Компания подключена. Передайте администратору логин и временный пароль.");
+      }, "Активировать доступ");
+  }
   if (action === "edit-user") userModal(state.users.find((item) => item.id === id));
   if (action === "delete-user") void confirmAction("Отключить пользователя и завершить его активные сессии?", async () => { await api(`/admin/users/${id}`, { method: "DELETE" }); await loadUsers(); await loadAnalytics(); }, "Пользователь отключён");
   if (action === "edit-project") projectModal(state.projects.find((item) => item.id === id));

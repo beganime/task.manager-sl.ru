@@ -38,10 +38,7 @@ async def team_summary(
     members_filter = [User.role == UserRole.MANAGER, User.is_active.is_(True)]
     if not is_platform_admin(viewer) and viewer.organization_id is not None:
         members_filter.append(
-            or_(
-                User.organization_id == viewer.organization_id,
-                User.organization_id.is_(None),
-            )
+            User.organization_id == viewer.organization_id
         )
     rows = (
         await session.execute(
@@ -102,10 +99,7 @@ async def team_presence(
     statement = select(User).where(User.role.in_(CORPORATE_ROLES), User.is_active.is_(True))
     if not is_platform_admin(viewer) and viewer.organization_id is not None:
         statement = statement.where(
-            or_(
-                User.organization_id == viewer.organization_id,
-                User.organization_id.is_(None),
-            )
+            User.organization_id == viewer.organization_id
         )
     users = list(await session.scalars(statement.order_by(User.full_name)))
     connected_ids = set(
@@ -147,7 +141,7 @@ async def team_member_tasks(
     session: AsyncSession = Depends(get_session),
 ) -> list[TaskListItem]:
     member = await session.get(User, user_id)
-    if member is None or member.role == UserRole.PERSONAL:
+    if member is None or member.organization_id != viewer.organization_id or member.role == UserRole.PERSONAL:
         raise HTTPException(status_code=404, detail="Сотрудник не найден")
     tasks = list(
         await session.scalars(
@@ -173,11 +167,11 @@ async def assign_manager(
     session: AsyncSession = Depends(get_session),
 ) -> UserOut:
     employee = await session.get(User, user_id)
-    if employee is None or employee.role != UserRole.MANAGER:
+    if employee is None or employee.organization_id != viewer.organization_id or employee.role != UserRole.MANAGER:
         raise HTTPException(status_code=404, detail="Сотрудник не найден")
     if payload.manager_id is not None:
         manager = await session.get(User, payload.manager_id)
-        if manager is None or not manager.is_active or manager.role not in (
+        if manager is None or manager.organization_id != employee.organization_id or not manager.is_active or manager.role not in (
             UserRole.LEADER,
             UserRole.ADMIN,
             UserRole.CHIEF_MANAGER,
